@@ -1,6 +1,8 @@
 // Theme configuration for the Farmer Assistant app
 // This file contains colors, typography, and other design constants
 
+import { Platform } from 'react-native';
+
 export const colors = {
   // Primary colors
   primary: '#2E7D32', // Dark green
@@ -209,8 +211,6 @@ export const inputStyles = {
     marginTop: spacing.xs,
   },
 };
-
-import { Platform } from 'react-native';
 
 export default {
   colors,

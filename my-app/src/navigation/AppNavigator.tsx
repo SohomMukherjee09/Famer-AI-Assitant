@@ -15,6 +15,7 @@ import GovernmentInitiativesScreen from '../screens/GovernmentInitiativesScreen'
 import SettingsScreen from '../screens/SettingsScreen';
 import TraderScreen from '../screens/TraderScreen';
 import FarmerScreen from '../screens/FarmerScreen';
+import ProductVerificationScreen from '../screens/ProductVerificationScreen';
 
 // Navigation
 import BottomTabNavigator from './BottomTabNavigator';
@@ -35,6 +36,7 @@ export type RootStackParamList = {
   TraderScreen: undefined;
   FarmerScreen: undefined;
   GovernmentInitiatives: undefined;
+  ProductVerification: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -109,6 +111,11 @@ const Navigation: React.FC = () => {
           name="GovernmentInitiatives"
           component={GovernmentInitiativesScreen}
           options={{ headerShown: true, title: 'Government Initiatives' }}
+        />
+        <Stack.Screen
+          name="ProductVerification"
+          component={ProductVerificationScreen}
+          options={{ headerShown: false }}
         />
       </Stack.Navigator>
     </NavigationContainer>

@@ -22,3 +22,35 @@
 [ 2025-04-19 17:31:41,252 ] anotherbackend - INFO - Received request: {'text': 'potato growing tips', 'userInput': ''}
 [ 2025-04-19 17:31:41,252 ] anotherbackend - INFO - Processing request for user_id: dev-user
 [ 2025-04-19 17:31:41,720 ] anotherbackend - INFO - Detected language: en
+[ 2025-04-20 02:57:20,470 ] __main__ - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 02:57:20,471 ] __main__ - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 02:57:20,471 ] __main__ - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 02:57:25,566 ] __mp_main__ - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 02:57:25,566 ] __mp_main__ - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 02:57:25,566 ] __mp_main__ - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 02:58:14,983 ] __mp_main__ - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 02:58:14,983 ] __mp_main__ - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 02:58:14,983 ] __mp_main__ - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 03:00:28,434 ] __main__ - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 03:00:28,434 ] __main__ - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 03:00:28,434 ] __main__ - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 03:00:31,544 ] __mp_main__ - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 03:00:31,544 ] __mp_main__ - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 03:00:31,544 ] __mp_main__ - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 03:00:54,239 ] __main__ - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 03:00:54,239 ] __main__ - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 03:00:54,239 ] __main__ - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 03:00:57,751 ] __mp_main__ - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 03:00:57,752 ] __mp_main__ - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 03:00:57,752 ] __mp_main__ - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 03:00:58,161 ] Backend - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 03:00:58,162 ] Backend - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 03:00:58,162 ] Backend - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 03:02:56,223 ] Backend - INFO - Test endpoint called with request: {}
+[ 2025-04-20 03:03:05,169 ] Backend - INFO - Received request: {'text': '', 'userInput': ''}
+[ 2025-04-20 03:03:05,170 ] Backend - INFO - Processing request for user_id: dev-user
+[ 2025-04-20 03:03:05,170 ] Backend - ERROR - No input text provided
+[ 2025-04-20 03:03:05,170 ] Backend - ERROR - HTTP error: No input text provided
+[ 2025-04-20 03:03:05,175 ] Backend - INFO - Received request: {'text': 'What crops are suitable for sandy soil?', 'userInput': ''}
+[ 2025-04-20 03:03:05,175 ] Backend - INFO - Processing request for user_id: dev-user
+[ 2025-04-20 03:03:05,547 ] Backend - INFO - Detected language: en

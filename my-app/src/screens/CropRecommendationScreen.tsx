@@ -7,7 +7,8 @@ import {
   ActivityIndicator,
   Platform,
   Image,
-  Dimensions,
+  TouchableOpacity,
+  Linking,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,8 +23,54 @@ interface CropSuggestionResponse {
   suggested_crops: string;
 }
 
-const { width } = Dimensions.get('window');
+// Platform detection for responsive design
 const isWeb = Platform.OS === 'web';
+
+// Soil testing methods data
+const soilTestingMethods = [
+  {
+    id: '1',
+    title: 'pH Testing',
+    description: 'Measure the acidity or alkalinity of your soil',
+    steps: [
+      'Purchase a soil pH test kit from a garden center or online',
+      'Collect soil samples from different areas of your field (4-6 inches deep)',
+      'Mix the samples together and remove any debris',
+      'Follow the instructions on your test kit (typically involves mixing soil with provided solution)',
+      'Compare the color change to the provided chart to determine pH level'
+    ],
+    icon: 'flask-outline',
+    normalRange: '6.0 - 7.5 for most crops'
+  },
+  {
+    id: '2',
+    title: 'NPK Testing',
+    description: 'Test for Nitrogen (N), Phosphorus (P), and Potassium (K) levels',
+    steps: [
+      'Purchase an NPK soil test kit from an agricultural supply store',
+      'Collect soil samples from different areas of your field',
+      'Mix the samples and follow the kit instructions for each nutrient test',
+      'Compare results with the color charts provided in the kit',
+      'Record the values for entering into the crop recommendation system'
+    ],
+    icon: 'leaf-outline',
+    normalRange: 'N: 40-80 ppm, P: 20-40 ppm, K: 150-250 ppm'
+  },
+  {
+    id: '3',
+    title: 'Professional Soil Testing',
+    description: 'Send samples to a professional lab for comprehensive analysis',
+    steps: [
+      'Contact your local agricultural extension office for testing services',
+      'Collect multiple soil samples from your field (8-10 samples)',
+      'Mix samples thoroughly and allow to dry if necessary',
+      'Package according to lab instructions and send for analysis',
+      'Receive detailed report with nutrient levels and recommendations'
+    ],
+    icon: 'analytics-outline',
+    normalRange: 'Varies by crop and region'
+  }
+];
 
 const CropRecommendationScreen: React.FC = () => {
   // State with TypeScript types
@@ -35,6 +82,8 @@ const CropRecommendationScreen: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [showResults, setShowResults] = useState<boolean>(false);
+  const [expandedMethod, setExpandedMethod] = useState<string | null>(null);
+  const [showSoilTestingInfo, setShowSoilTestingInfo] = useState<boolean>(false);
 
   // Fetch crop suggestion
   const getCropSuggestion = async () => {
@@ -71,6 +120,16 @@ const CropRecommendationScreen: React.FC = () => {
     }
   };
 
+  // Toggle soil testing method expansion
+  const toggleMethodExpansion = (id: string) => {
+    setExpandedMethod(expandedMethod === id ? null : id);
+  };
+
+  // Open soil testing labs map
+  const openSoilTestingLabsMap = () => {
+    Linking.openURL('https://www.google.com/maps/search/soil+testing+labs+near+me');
+  };
+
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       <LinearGradient
@@ -83,9 +142,90 @@ const CropRecommendationScreen: React.FC = () => {
         </Animated.View>
       </LinearGradient>
 
+      {/* Soil Testing Information Card */}
+      <Animated.View entering={FadeInDown.delay(100).duration(800)}>
+        <Card style={styles.formCard}>
+          <View style={styles.cardHeaderContainer}>
+            <Ionicons name="flask" size={24} color={theme.colors.primary} />
+            <Text style={styles.sectionTitle}>Soil Testing Options</Text>
+          </View>
+
+          <Text style={styles.infoText}>
+            Accurate soil data is essential for proper crop recommendations. You can test your soil using DIY methods or professional services.
+          </Text>
+
+          <View style={styles.buttonContainer}>
+            <Button
+              title={showSoilTestingInfo ? "Hide Testing Methods" : "Show Testing Methods"}
+              onPress={() => setShowSoilTestingInfo(!showSoilTestingInfo)}
+              variant="outline"
+              icon={showSoilTestingInfo ? "chevron-up-outline" : "chevron-down-outline"}
+              style={styles.actionButton}
+            />
+            <Button
+              title="Find Testing Labs"
+              onPress={openSoilTestingLabsMap}
+              variant="secondary"
+              icon="location-outline"
+              style={styles.actionButton}
+            />
+          </View>
+
+          {showSoilTestingInfo && (
+            <Animated.View entering={FadeInDown.duration(400)} style={styles.methodsContainer}>
+              {soilTestingMethods.map((method) => (
+                <View key={method.id} style={styles.methodCard}>
+                  <TouchableOpacity
+                    style={styles.methodHeader}
+                    onPress={() => toggleMethodExpansion(method.id)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={styles.methodTitleContainer}>
+                      <Ionicons name={method.icon as any} size={24} color={theme.colors.primary} style={styles.methodIcon} />
+                      <View>
+                        <Text style={styles.methodTitle}>{method.title}</Text>
+                        <Text style={styles.methodDescription}>{method.description}</Text>
+                      </View>
+                    </View>
+                    <Ionicons
+                      name={expandedMethod === method.id ? "chevron-up-outline" : "chevron-down-outline"}
+                      size={20}
+                      color={theme.colors.textSecondary}
+                    />
+                  </TouchableOpacity>
+
+                  {expandedMethod === method.id && (
+                    <Animated.View entering={FadeInDown.duration(300)} style={styles.methodDetails}>
+                      <Text style={styles.methodSubtitle}>Normal Range:</Text>
+                      <Text style={styles.methodText}>{method.normalRange}</Text>
+
+                      <Text style={styles.methodSubtitle}>Steps:</Text>
+                      {method.steps.map((step, index) => (
+                        <View key={index} style={styles.stepContainer}>
+                          <Text style={styles.stepNumber}>{index + 1}</Text>
+                          <Text style={styles.stepText}>{step}</Text>
+                        </View>
+                      ))}
+                    </Animated.View>
+                  )}
+                </View>
+              ))}
+            </Animated.View>
+          )}
+        </Card>
+      </Animated.View>
+
       <Animated.View entering={FadeInDown.delay(200).duration(800)}>
         <Card style={styles.formCard}>
-          <Text style={styles.sectionTitle}>Soil Nutrients</Text>
+          <View style={styles.cardHeaderContainer}>
+            <Ionicons name="nutrition-outline" size={24} color={theme.colors.primary} />
+            <Text style={styles.sectionTitle}>Soil Nutrients</Text>
+          </View>
+
+          <Text style={styles.infoText}>
+            Enter your soil test results below to get personalized crop recommendations.
+          </Text>
+
           <View style={styles.soilInputsGrid}>
             <View style={styles.soilInputContainer}>
               <Input
@@ -174,7 +314,7 @@ const CropRecommendationScreen: React.FC = () => {
 
                 <View style={styles.infoContainer}>
                   <Ionicons name="information-circle-outline" size={20} color={theme.colors.textSecondary} />
-                  <Text style={styles.infoText}>
+                  <Text style={styles.contentInfoText}>
                     These recommendations are based on your soil composition. For best results, consider your local climate and growing season.
                   </Text>
                 </View>
@@ -244,12 +384,105 @@ const styles = StyleSheet.create({
     marginHorizontal: theme.spacing.md,
     marginBottom: theme.spacing.md,
   },
-
+  cardHeaderContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: theme.spacing.sm,
+  },
   sectionTitle: {
     fontSize: theme.typography.fontSizes.lg,
     fontWeight: '600',
     color: theme.colors.text,
+    marginLeft: theme.spacing.sm,
+    marginBottom: 0,
+  },
+  infoText: {
+    fontSize: theme.typography.fontSizes.sm,
+    color: theme.colors.textSecondary,
     marginBottom: theme.spacing.md,
+    lineHeight: 20,
+  },
+  buttonContainer: {
+    flexDirection: isWeb ? 'row' : 'column',
+    justifyContent: 'space-between',
+    marginBottom: theme.spacing.md,
+  },
+  methodsContainer: {
+    marginTop: theme.spacing.md,
+  },
+  methodCard: {
+    backgroundColor: theme.colors.background,
+    borderRadius: theme.borderRadius.md,
+    marginBottom: theme.spacing.md,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  methodHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: theme.spacing.md,
+  },
+  methodTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  methodIcon: {
+    marginRight: theme.spacing.md,
+  },
+  methodTitle: {
+    fontSize: theme.typography.fontSizes.md,
+    fontWeight: '600',
+    color: theme.colors.text,
+  },
+  methodDescription: {
+    fontSize: theme.typography.fontSizes.sm,
+    color: theme.colors.textSecondary,
+    marginTop: 2,
+  },
+  methodDetails: {
+    padding: theme.spacing.md,
+    backgroundColor: theme.colors.background,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border,
+  },
+  methodSubtitle: {
+    fontSize: theme.typography.fontSizes.sm,
+    fontWeight: '600',
+    color: theme.colors.text,
+    marginBottom: theme.spacing.xs,
+    marginTop: theme.spacing.sm,
+  },
+  methodText: {
+    fontSize: theme.typography.fontSizes.sm,
+    color: theme.colors.textSecondary,
+    marginBottom: theme.spacing.sm,
+  },
+  stepContainer: {
+    flexDirection: 'row',
+    marginBottom: theme.spacing.sm,
+    alignItems: 'flex-start',
+  },
+  stepNumber: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: theme.colors.primary,
+    color: theme.colors.card,
+    textAlign: 'center',
+    fontSize: theme.typography.fontSizes.sm,
+    fontWeight: '600',
+    marginRight: theme.spacing.sm,
+    lineHeight: 22,
+    overflow: 'hidden',
+  },
+  stepText: {
+    fontSize: theme.typography.fontSizes.sm,
+    color: theme.colors.text,
+    flex: 1,
+    lineHeight: 20,
   },
   inputContainer: {
     marginBottom: 0,
@@ -342,6 +575,8 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     minWidth: 150,
+    marginBottom: isWeb ? 0 : theme.spacing.sm,
+    marginRight: isWeb ? theme.spacing.sm : 0,
   },
   infoContainer: {
     flexDirection: 'row',
@@ -350,7 +585,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.md,
     alignItems: 'flex-start',
   },
-  infoText: {
+  contentInfoText: {
     fontSize: theme.typography.fontSizes.sm,
     color: theme.colors.textSecondary,
     marginLeft: theme.spacing.sm,

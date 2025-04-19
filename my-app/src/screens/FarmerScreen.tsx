@@ -1,7 +1,28 @@
 
-import React, { useState, useEffect, useContext, FormEvent } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Modal,
+  KeyboardAvoidingView,
+  FlatList,
+  Image,
+  Pressable,
+  SafeAreaView,
+  RefreshControl
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Ionicons, MaterialCommunityIcons, FontAwesome5, MaterialIcons, FontAwesome } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { AgriTradeContext } from '../services/AgriTrade';
 import {
   registerUser,
@@ -12,16 +33,9 @@ import {
   getTraderDetails,
   removeCrop
 } from '../utils/ApiFeatures';
-import { ethers, Contract } from 'ethers';
-import './FarmerScreen.css';
-// Import icons from react-icons
-import {
-  FaLeaf, FaUser, FaPhone, FaMapMarkerAlt, FaWeightHanging,
-  FaMoneyBillWave, FaComments, FaTrash, FaWallet, FaPlus,
-  FaExclamationCircle, FaArrowLeft, FaUserPlus, FaCheckCircle,
-  FaSpinner, FaInfoCircle, FaHandshake
-} from 'react-icons/fa';
-
+import { ethers } from 'ethers';
+import theme from '../theme/theme';
+import BatchManagement from '../components/BatchManagement';
 
 interface FormData {
   name: string;
@@ -66,15 +80,11 @@ type RootStackParamList = {
 
 type FarmerScreenNavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
-const FarmerScreen: React.FC = () => {
+const FarmerScreen = () => {
   const navigation = useNavigation<FarmerScreenNavigationProp>();
-  const {
-    account,
-    contract,
-    isLoading,
-    error: contextError,
-  } = useContext(AgriTradeContext);
+  const { account, contract, isLoading: contractLoading } = useContext(AgriTradeContext);
 
+  // Form state
   const [formData, setFormData] = useState<FormData>({
     name: '',
     phone: '',
@@ -85,56 +95,83 @@ const FarmerScreen: React.FC = () => {
     comments: '',
   });
 
+  // App state
+  const [crops, setCrops] = useState<Crop[]>([]);
   const [localError, setLocalError] = useState<string>('');
-  const [interests, setInterests] = useState<Record<number, TraderDetails[]>>({});
   const [loading, setLoading] = useState<boolean>(false);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [selectedCrop, setSelectedCrop] = useState<Crop | null>(null);
+  const [interests, setInterests] = useState<Record<number, TraderDetails[]>>({});
   const [userData, setUserData] = useState<UserData>({
     isRegistered: false,
     isFarmer: false,
     name: '',
     phone: ''
   });
-  const [crops, setCrops] = useState<Crop[]>([]);
+  const [showRegisterModal, setShowRegisterModal] = useState<boolean>(false);
+  const [showPostCropModal, setShowPostCropModal] = useState<boolean>(false);
 
+  // Helper function to get account address in shortened format
   const getAccountAddress = (): string | null => {
     if (!account) return null;
-    if (typeof account === 'string') return account;
-    if (typeof account === 'object' && 'address' in account) {
-      return (account as { address: string }).address;
-    }
-    return null;
+    const address = account.toString();
+    return `${address.substring(0, 6)}...${address.substring(address.length - 4)}`;
   };
 
   const accountAddress = getAccountAddress();
 
+  // Check if user is registered
   useEffect(() => {
     const checkRegistration = async () => {
-      if (!contract || !accountAddress) return;
+      if (!contract || !account) return;
       try {
         setLoading(true);
-        const user = await checkUserRegistration(contract, accountAddress);
-        if (user.isRegistered) {
-          if (!user.isFarmer) {
-            throw new Error('This address is registered as a trader');
-          }
-          setUserData({
-            isRegistered: true,
-            isFarmer: true,
-            name: user.name || formData.name,
-            phone: user.phone || formData.phone
-          });
-          const farmerCrops = await fetchCrops(contract, true);
-          setCrops(farmerCrops);
+        const result = await checkUserRegistration(contract, account.toString());
+        setUserData({
+          isRegistered: result.isRegistered,
+          isFarmer: result.isFarmer,
+          name: result.name || '',
+          phone: result.phone || ''
+        });
+
+        if (result.isRegistered && !result.isFarmer) {
+          setLocalError('You are registered as a trader. Only farmers can access this page.');
+        } else if (result.isRegistered && result.isFarmer) {
+          // Fetch crops if user is registered as farmer
+          fetchUserCrops();
         }
-      } catch (err: any) {
-        setLocalError(err.message);
-        console.error(err);
+      } catch (error) {
+        console.error('Error checking registration:', error);
+        setLocalError('Failed to check registration status.');
       } finally {
         setLoading(false);
       }
     };
+
     checkRegistration();
-  }, [contract, accountAddress]);
+  }, [contract, account]);
+
+  // Fetch user crops
+  const fetchUserCrops = async () => {
+    if (!contract) return;
+    try {
+      setLoading(true);
+      const farmerCrops = await fetchCrops(contract, true);
+      setCrops(farmerCrops);
+    } catch (error) {
+      console.error('Error fetching crops:', error);
+      setLocalError('Failed to fetch your crops.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Refresh handler
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchUserCrops();
+    setRefreshing(false);
+  };
 
   useEffect(() => {
     const fetchAllInterests = async () => {
@@ -167,8 +204,7 @@ const FarmerScreen: React.FC = () => {
     fetchAllInterests();
   }, [contract, crops]);
 
-  const handleRegister = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleRegister = async () => {
     if (!contract) return;
     try {
       setLoading(true);
@@ -182,10 +218,9 @@ const FarmerScreen: React.FC = () => {
         phone: formData.phone
       });
 
-      const farmerCrops = await fetchCrops(contract, true);
-      setCrops(farmerCrops);
-
-      alert("Registration successful!");
+      await fetchUserCrops();
+      Alert.alert("Success", "Registration successful!");
+      setShowRegisterModal(false);
     } catch (error: any) {
       console.error("Registration failed:", error);
       setLocalError(error.reason || error.message || "Registration failed");
@@ -194,8 +229,7 @@ const FarmerScreen: React.FC = () => {
     }
   };
 
-  const handlePostCrop = async (e: FormEvent) => {
-    e.preventDefault();
+  const handlePostCrop = async () => {
     if (!contract) return;
     try {
       setLoading(true);
@@ -208,9 +242,19 @@ const FarmerScreen: React.FC = () => {
         comments: formData.comments
       });
 
-      const updatedCrops = await fetchCrops(contract, true);
-      setCrops(updatedCrops);
-      alert("Crop posted successfully!");
+      await fetchUserCrops();
+      Alert.alert("Success", "Crop posted successfully!");
+      setShowPostCropModal(false);
+
+      // Reset form data
+      setFormData({
+        ...formData,
+        cropName: '',
+        location: '',
+        quantity: 0,
+        expectedPrice: 0,
+        comments: ''
+      });
     } catch (error: any) {
       console.error("Error posting crop:", error);
       setLocalError(error.reason || error.message || "Failed to post crop");
@@ -221,321 +265,734 @@ const FarmerScreen: React.FC = () => {
 
   const handleRemoveCrop = async (cropId: number) => {
     if (!contract) return;
-    try {
-      setLoading(true);
-      setLocalError('');
 
-      const confirmDelete = window.confirm("Are you sure you want to remove this crop?");
-      if (!confirmDelete) return;
-
-      await removeCrop(contract, String(cropId));
-
-      const updatedCrops = await fetchCrops(contract, true);
-      setCrops(updatedCrops);
-
-      alert("Crop removed successfully!");
-    } catch (error: any) {
-      console.error("Error removing crop:", error);
-      setLocalError(error.reason || error.message || "Failed to remove crop");
-    } finally {
-      setLoading(false);
-    }
+    Alert.alert(
+      "Confirm Removal",
+      "Are you sure you want to remove this crop?",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              setLoading(true);
+              setLocalError('');
+              await removeCrop(contract, String(cropId));
+              await fetchUserCrops();
+              Alert.alert("Success", "Crop removed successfully!");
+            } catch (error: any) {
+              console.error("Error removing crop:", error);
+              setLocalError(error.reason || error.message || "Failed to remove crop");
+            } finally {
+              setLoading(false);
+            }
+          }
+        }
+      ]
+    );
   };
 
-  const renderCropCard = (crop: Crop, index: number) => (
-    <div key={index} className="crop-card">
-      <div className="crop-header">
-        <h3>{crop.name}</h3>
-        <button
-          className="delete-btn"
-          onClick={() => handleRemoveCrop(crop.id)}
-          disabled={loading}
-        >
-          {loading ? <FaSpinner className="fa-spin" style={{ marginRight: '4px' }} /> : <FaTrash style={{ marginRight: '4px' }} />}
-          {loading ? 'Removing...' : 'Remove'}
-        </button>
-      </div>
+  const renderCropCard = ({ item }: { item: Crop }) => {
+    const crop = item;
+    return (
+      <Animated.View
+        entering={FadeInDown.duration(400).delay(200)}
+        style={styles.cropCard}
+      >
+        <View style={styles.cropHeader}>
+          <Text style={styles.cropName}>{crop.name}</Text>
+          <TouchableOpacity
+            style={styles.removeBtn}
+            onPress={() => handleRemoveCrop(crop.id)}
+            disabled={loading}
+          >
+            <Ionicons name="trash-outline" size={16} color="#ff4d4d" />
+            <Text style={styles.removeBtnText}>Remove</Text>
+          </TouchableOpacity>
+        </View>
 
-      <div className="crop-details">
-        <div className="crop-detail-row">
-          <FaMapMarkerAlt size={16} color="var(--text-secondary)" />
-          <span className="crop-detail-text">{crop.location}</span>
-        </div>
+        <View style={styles.cropDetails}>
+          <View style={styles.cropDetailRow}>
+            <Ionicons name="location-outline" size={16} color={theme.colors.textSecondary} />
+            <Text style={styles.cropDetailText}>{crop.location}</Text>
+          </View>
 
-        <div className="crop-detail-row">
-          <FaWeightHanging size={16} color="var(--text-secondary)" />
-          <span className="crop-detail-text">{crop.quantity.toLocaleString()} KG</span>
-        </div>
+          <View style={styles.cropDetailRow}>
+            <MaterialCommunityIcons name="weight" size={16} color={theme.colors.textSecondary} />
+            <Text style={styles.cropDetailText}>{crop.quantity.toLocaleString()} KG</Text>
+          </View>
 
-        <div className="crop-detail-row">
-          <FaMoneyBillWave size={16} color="var(--text-secondary)" />
-          <span className="crop-detail-text">₹{crop.expectedPrice.toLocaleString()}</span>
-        </div>
+          <View style={styles.cropDetailRow}>
+            <FontAwesome5 name="money-bill-wave" size={16} color={theme.colors.textSecondary} />
+            <Text style={styles.cropDetailText}>₹{crop.expectedPrice.toLocaleString()}</Text>
+          </View>
 
-        {crop.comments && (
-          <div className="comments-container">
-            <h4 className="comments-label">Comments:</h4>
-            <p className="comments-text">{crop.comments}</p>
-          </div>
+          {crop.comments && (
+            <View style={styles.cropComments}>
+              <Text style={styles.commentsLabel}>Comments:</Text>
+              <Text style={styles.commentsText}>{crop.comments}</Text>
+            </View>
+          )}
+        </View>
+
+        {interests[crop.id]?.length > 0 && (
+          <View style={styles.interestedTraders}>
+            <View style={styles.interestedHeader}>
+              <FontAwesome5 name="handshake" size={16} style={{ marginRight: 8 }} color={theme.colors.primary} />
+              <Text style={styles.interestedTitle}>Interested Traders ({interests[crop.id].length})</Text>
+            </View>
+            <FlatList
+              data={interests[crop.id]}
+              keyExtractor={(_, index) => index.toString()}
+              renderItem={({ item: trader, index }) => (
+                <View style={styles.traderItem} key={index}>
+                  <View style={styles.cropDetailRow}>
+                    <Ionicons name="person-outline" size={14} color={theme.colors.textSecondary} />
+                    <Text style={styles.cropDetailText}>{trader.name}</Text>
+                  </View>
+                  <View style={styles.cropDetailRow}>
+                    <Ionicons name="call-outline" size={14} color={theme.colors.textSecondary} />
+                    <Text style={styles.cropDetailText}>{trader.phone}</Text>
+                  </View>
+                  <View style={styles.cropDetailRow}>
+                    <Ionicons name="wallet-outline" size={14} color={theme.colors.textSecondary} />
+                    <Text style={[styles.cropDetailText, { fontSize: 12 }]}>{trader.address}</Text>
+                  </View>
+                </View>
+              )}
+            />
+          </View>
         )}
-      </div>
+      </Animated.View>
+    );
+  };
 
-      {interests[crop.id]?.length > 0 && (
-        <div className="interested-traders">
-          <h4>
-            <FaHandshake size={16} style={{ marginRight: '8px' }} />
-            Interested Traders ({interests[crop.id].length})
-          </h4>
-          <ul>
-            {interests[crop.id].map((trader, i) => (
-              <li key={i}>
-                <div className="crop-detail-row">
-                  <FaUser size={14} color="var(--text-secondary)" />
-                  <span className="crop-detail-text">{trader.name}</span>
-                </div>
-                <div className="crop-detail-row">
-                  <FaPhone size={14} color="var(--text-secondary)" />
-                  <span className="crop-detail-text">{trader.phone}</span>
-                </div>
-                <div className="crop-detail-row">
-                  <FaWallet size={14} color="var(--text-secondary)" />
-                  <span className="crop-detail-text" style={{ fontSize: '12px' }}>{trader.address}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
+  // Define styles for the modern UI
+  const styles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: '#f8f9fa',
+    },
+    header: {
+      backgroundColor: theme.colors.primary,
+      paddingVertical: 20,
+      paddingHorizontal: 16,
+      borderBottomLeftRadius: 20,
+      borderBottomRightRadius: 20,
+      marginBottom: 16,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    headerTitle: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: '#fff',
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    accountBadge: {
+      backgroundColor: 'rgba(255,255,255,0.2)',
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 20,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    accountText: {
+      color: '#fff',
+      marginLeft: 6,
+      fontSize: 12,
+    },
+    content: {
+      flex: 1,
+      paddingHorizontal: 16,
+    },
+    card: {
+      backgroundColor: '#fff',
+      borderRadius: 12,
+      padding: 16,
+      marginBottom: 16,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.1,
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    cardHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+    cardTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      marginLeft: 10,
+      color: theme.colors.text,
+    },
+    welcomeSection: {
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+    welcomeHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 8,
+    },
+    welcomeTextContainer: {
+      marginLeft: 12,
+    },
+    welcomeText: {
+      fontSize: 14,
+      color: theme.colors.textSecondary,
+    },
+    userName: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: theme.colors.text,
+    },
+    phoneContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    phoneText: {
+      marginLeft: 6,
+      color: theme.colors.textSecondary,
+    },
+    formGroup: {
+      marginBottom: 16,
+    },
+    label: {
+      fontSize: 14,
+      marginBottom: 6,
+      color: theme.colors.textSecondary,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: '#ddd',
+      borderRadius: 8,
+      padding: 12,
+      fontSize: 16,
+      backgroundColor: '#f9f9f9',
+    },
+    textArea: {
+      height: 100,
+      textAlignVertical: 'top',
+    },
+    button: {
+      backgroundColor: theme.colors.primary,
+      borderRadius: 8,
+      paddingVertical: 12,
+      alignItems: 'center',
+      flexDirection: 'row',
+      justifyContent: 'center',
+    },
+    buttonText: {
+      color: '#fff',
+      fontSize: 16,
+      fontWeight: 'bold',
+      marginLeft: 8,
+    },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+    sectionTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      marginLeft: 10,
+      color: theme.colors.text,
+    },
+    cropCard: {
+      backgroundColor: '#fff',
+      borderRadius: 12,
+      padding: 16,
+      marginBottom: 12,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 2,
+      elevation: 2,
+    },
+    cropHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    cropName: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.colors.text,
+    },
+    removeBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: 'rgba(255,77,77,0.1)',
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 6,
+    },
+    removeBtnText: {
+      color: '#ff4d4d',
+      fontSize: 12,
+      marginLeft: 4,
+    },
+    cropDetails: {
+      marginBottom: 12,
+    },
+    cropDetailRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 8,
+    },
+    cropDetailText: {
+      marginLeft: 8,
+      color: theme.colors.textSecondary,
+      fontSize: 14,
+    },
+    cropComments: {
+      backgroundColor: '#f8f9fa',
+      padding: 10,
+      borderRadius: 8,
+      marginTop: 8,
+    },
+    commentsLabel: {
+      fontSize: 14,
+      fontWeight: 'bold',
+      marginBottom: 4,
+      color: theme.colors.text,
+    },
+    commentsText: {
+      fontSize: 14,
+      color: theme.colors.textSecondary,
+    },
+    interestedTraders: {
+      marginTop: 16,
+      backgroundColor: '#f8f9fa',
+      padding: 12,
+      borderRadius: 8,
+    },
+    interestedHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 12,
+    },
+    interestedTitle: {
+      fontSize: 16,
+      fontWeight: 'bold',
+      color: theme.colors.text,
+    },
+    traderItem: {
+      backgroundColor: '#fff',
+      padding: 10,
+      borderRadius: 8,
+      marginBottom: 8,
+    },
+    emptyContainer: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 20,
+    },
+    emptyText: {
+      fontSize: 16,
+      color: theme.colors.textSecondary,
+      textAlign: 'center',
+      marginTop: 12,
+    },
+    loadingContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    errorContainer: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 20,
+    },
+    errorTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: '#ff4d4d',
+      marginTop: 16,
+      marginBottom: 8,
+    },
+    errorMessage: {
+      fontSize: 16,
+      color: theme.colors.textSecondary,
+      textAlign: 'center',
+      marginBottom: 20,
+    },
+    backButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.colors.primary,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      borderRadius: 8,
+    },
+    backButtonText: {
+      color: '#fff',
+      fontSize: 16,
+      marginLeft: 8,
+    },
+    modalContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      padding: 20,
+    },
+    modalContent: {
+      backgroundColor: '#fff',
+      borderRadius: 12,
+      padding: 20,
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.25,
+      shadowRadius: 3.84,
+      elevation: 5,
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+    modalTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: theme.colors.text,
+    },
+    closeButton: {
+      padding: 8,
+    },
+  });
 
-  if (isLoading) return (
-    <div className="loading-container">
-      <FaSpinner className="fa-spin" style={{ fontSize: '2rem', color: 'var(--primary)' }} />
-      <p className="loading-text">Loading...</p>
-    </div>
+  if (loading || contractLoading) return (
+    <View style={styles.loadingContainer}>
+      <ActivityIndicator size="large" color={theme.colors.primary} />
+      <Text style={{ marginTop: 12, color: theme.colors.textSecondary }}>Loading...</Text>
+    </View>
   );
 
   if (localError.includes('registered as a trader')) {
     return (
-      <div className="farmer-dashboard">
-        <div className="header-gradient"></div>
-        <div className="error-container">
-          <FaExclamationCircle size={60} color="var(--error)" />
-          <h2 className="error-title">Access Denied</h2>
-          <p className="error-message">{localError}</p>
-          <button className="back-button" onClick={() => navigation.navigate('MainTabs')}>
-            <FaArrowLeft className="btn-icon" /> Go Back
-          </button>
-        </div>
-      </div>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.errorContainer}>
+          <Ionicons name="alert-circle" size={60} color="#ff4d4d" />
+          <Text style={styles.errorTitle}>Access Denied</Text>
+          <Text style={styles.errorMessage}>{localError}</Text>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.navigate('MainTabs')}
+          >
+            <Ionicons name="arrow-back" size={18} color="#fff" />
+            <Text style={styles.backButtonText}>Go Back</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
     );
   }
 
+  // Register modal
+  const renderRegisterModal = () => (
+    <Modal
+      visible={showRegisterModal}
+      animationType="slide"
+      transparent={true}
+      onRequestClose={() => setShowRegisterModal(false)}
+    >
+      <View style={styles.modalContainer}>
+        <View style={styles.modalContent}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Register as Farmer</Text>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() => setShowRegisterModal(false)}
+            >
+              <Ionicons name="close" size={24} color={theme.colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Your Name</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.name}
+              onChangeText={(text) => setFormData({ ...formData, name: text })}
+              placeholder="Enter your name"
+              placeholderTextColor="#999"
+            />
+          </View>
+
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Phone Number</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.phone}
+              onChangeText={(text) => setFormData({ ...formData, phone: text })}
+              placeholder="Enter your phone number"
+              placeholderTextColor="#999"
+              keyboardType="phone-pad"
+            />
+          </View>
+
+          {localError ? (
+            <Text style={{ color: '#ff4d4d', marginBottom: 16 }}>{localError}</Text>
+          ) : null}
+
+          <TouchableOpacity
+            style={styles.button}
+            onPress={handleRegister}
+            disabled={loading}
+          >
+            {loading ? (
+              <>
+                <ActivityIndicator size="small" color="#fff" />
+                <Text style={styles.buttonText}>Registering...</Text>
+              </>
+            ) : (
+              <>
+                <Ionicons name="checkmark-circle" size={20} color="#fff" />
+                <Text style={styles.buttonText}>Register</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  // Post crop modal
+  const renderPostCropModal = () => (
+    <Modal
+      visible={showPostCropModal}
+      animationType="slide"
+      transparent={true}
+      onRequestClose={() => setShowPostCropModal(false)}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.modalContainer}
+      >
+        <View style={styles.modalContent}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Post New Crop</Text>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() => setShowPostCropModal(false)}
+            >
+              <Ionicons name="close" size={24} color={theme.colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView>
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Crop Name</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.cropName}
+                onChangeText={(text) => setFormData({ ...formData, cropName: text })}
+                placeholder="Enter crop name"
+                placeholderTextColor="#999"
+              />
+            </View>
+
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Location</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.location}
+                onChangeText={(text) => setFormData({ ...formData, location: text })}
+                placeholder="Enter location"
+                placeholderTextColor="#999"
+              />
+            </View>
+
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Quantity (kg)</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.quantity.toString()}
+                onChangeText={(text) => setFormData({ ...formData, quantity: Number(text) || 0 })}
+                placeholder="Enter quantity in kg"
+                placeholderTextColor="#999"
+                keyboardType="numeric"
+              />
+            </View>
+
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Expected Price (ETH)</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.expectedPrice.toString()}
+                onChangeText={(text) => setFormData({ ...formData, expectedPrice: Number(text) || 0 })}
+                placeholder="Enter expected price"
+                placeholderTextColor="#999"
+                keyboardType="numeric"
+              />
+            </View>
+
+            <View style={styles.formGroup}>
+              <Text style={styles.label}>Additional Comments</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                value={formData.comments}
+                onChangeText={(text) => setFormData({ ...formData, comments: text })}
+                placeholder="Any additional details about your crop"
+                placeholderTextColor="#999"
+                multiline={true}
+                numberOfLines={4}
+              />
+            </View>
+
+            {localError ? (
+              <Text style={{ color: '#ff4d4d', marginBottom: 16 }}>{localError}</Text>
+            ) : null}
+
+            <TouchableOpacity
+              style={styles.button}
+              onPress={handlePostCrop}
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <ActivityIndicator size="small" color="#fff" />
+                  <Text style={styles.buttonText}>Posting...</Text>
+                </>
+              ) : (
+                <>
+                  <Ionicons name="add-circle" size={20} color="#fff" />
+                  <Text style={styles.buttonText}>Post Crop</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+
   return (
-    <div className="farmer-dashboard">
-      {/* Header with gradient background */}
-      <div className="header-gradient"></div>
+    <SafeAreaView style={styles.container}>
+      {/* Modals */}
+      {renderRegisterModal()}
+      {renderPostCropModal()}
 
-      <div className="header">
-        <h1><FaLeaf style={{ marginRight: '8px' }} /> Farmer Dashboard</h1>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerTitle}>
+          <Ionicons name="leaf" size={24} color="#fff" style={{ marginRight: 8 }} />
+          <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#fff' }}>Farmer Dashboard</Text>
+        </View>
+
         {accountAddress && (
-          <div className="account-badge">
-            <FaWallet size={16} />
-            <span className="account-text">{accountAddress}</span>
-          </div>
+          <View style={styles.accountBadge}>
+            <Ionicons name="wallet-outline" size={16} color="#fff" />
+            <Text style={styles.accountText}>{accountAddress}</Text>
+          </View>
         )}
-      </div>
+      </View>
 
-      <div className="content">
+      <ScrollView
+        style={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
         {!userData.isRegistered ? (
-          <div className="card">
-            <div className="card-header">
-              <FaUserPlus size={24} color="var(--primary)" />
-              <h2 className="card-title">Register as Farmer</h2>
-            </div>
+          <Animated.View
+            entering={FadeInDown.duration(400)}
+            style={styles.card}
+          >
+            <View style={styles.cardHeader}>
+              <Ionicons name="person-add" size={24} color={theme.colors.primary} />
+              <Text style={styles.cardTitle}>Register as Farmer</Text>
+            </View>
 
-            <div className="form-container">
-              <form onSubmit={handleRegister}>
-                <div className="form-group">
-                  <label><FaUser className="btn-icon" /> Your Name</label>
-                  <input
-                    type="text"
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Enter your full name"
-                    required
-                  />
-                </div>
+            <Text style={{ marginBottom: 16, color: theme.colors.textSecondary }}>
+              You need to register as a farmer to post crops and interact with traders.
+            </Text>
 
-                <div className="form-group">
-                  <label><FaPhone className="btn-icon" /> Phone Number</label>
-                  <input
-                    type="text"
-                    value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    placeholder="Enter your phone number"
-                    required
-                  />
-                </div>
-
-                <button className="btn" type="submit" disabled={loading}>
-                  {loading ? (
-                    <>
-                      <FaSpinner className="fa-spin btn-icon" /> Registering...
-                    </>
-                  ) : (
-                    <>
-                      <FaCheckCircle className="btn-icon" /> Register
-                    </>
-                  )}
-                </button>
-
-                {localError && (
-                  <div className="error-box">
-                    <FaExclamationCircle size={20} />
-                    <span className="error-text">{localError}</span>
-                  </div>
-                )}
-              </form>
-            </div>
-          </div>
+            <TouchableOpacity
+              style={styles.button}
+              onPress={() => setShowRegisterModal(true)}
+            >
+              <Ionicons name="create-outline" size={20} color="#fff" />
+              <Text style={styles.buttonText}>Register Now</Text>
+            </TouchableOpacity>
+          </Animated.View>
         ) : (
-          <div className="dashboard-section">
+          <>
             {/* Welcome Card */}
-            <div className="card">
-              <div className="welcome-section">
-                <div className="welcome-header">
-                  <FaUser size={40} color="var(--primary)" />
-                  <div className="welcome-text-container">
-                    <span className="welcome-text">Welcome,</span>
-                    <h3 className="user-name">{userData.name || 'Farmer'}</h3>
-                  </div>
-                </div>
+            <Animated.View
+              entering={FadeInDown.duration(400)}
+              style={styles.card}
+            >
+              <View style={styles.welcomeSection}>
+                <View style={styles.welcomeHeader}>
+                  <Ionicons name="person-circle" size={40} color={theme.colors.primary} />
+                  <View style={styles.welcomeTextContainer}>
+                    <Text style={styles.welcomeText}>Welcome,</Text>
+                    <Text style={styles.userName}>{userData.name || 'Farmer'}</Text>
+                  </View>
+                </View>
+
                 {userData.phone && (
-                  <div className="phone-container">
-                    <FaPhone size={16} color="var(--text-secondary)" />
-                    <span className="phone-text">{userData.phone}</span>
-                  </div>
+                  <View style={styles.phoneContainer}>
+                    <Ionicons name="call-outline" size={16} color={theme.colors.textSecondary} />
+                    <Text style={styles.phoneText}>{userData.phone}</Text>
+                  </View>
                 )}
-              </div>
-            </div>
+              </View>
 
-            {/* Post New Crop Card */}
-            <div className="card">
-              <div className="card-header">
-                <FaPlus size={24} color="var(--primary)" />
-                <h2 className="card-title">Post New Crop</h2>
-              </div>
+              <TouchableOpacity
+                style={styles.button}
+                onPress={() => setShowPostCropModal(true)}
+              >
+                <Ionicons name="add-circle" size={20} color="#fff" />
+                <Text style={styles.buttonText}>Post New Crop</Text>
+              </TouchableOpacity>
+            </Animated.View>
 
-              <div className="form-container">
-                <form onSubmit={handlePostCrop}>
-                  <div className="form-group">
-                    <label><FaLeaf className="btn-icon" /> Crop Name</label>
-                    <input
-                      type="text"
-                      value={formData.cropName}
-                      onChange={(e) => setFormData({ ...formData, cropName: e.target.value })}
-                      placeholder="Enter crop name"
-                      required
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label><FaMapMarkerAlt className="btn-icon" /> Location</label>
-                    <input
-                      type="text"
-                      value={formData.location}
-                      onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                      placeholder="Enter location"
-                      required
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label><FaWeightHanging className="btn-icon" /> Quantity (kg)</label>
-                    <input
-                      type="number"
-                      value={formData.quantity}
-                      onChange={(e) =>
-                        setFormData({ ...formData, quantity: Number(e.target.value) })
-                      }
-                      placeholder="Enter quantity"
-                      required
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label><FaMoneyBillWave className="btn-icon" /> Expected Price (ETH)</label>
-                    <input
-                      type="number"
-                      value={formData.expectedPrice}
-                      onChange={(e) =>
-                        setFormData({ ...formData, expectedPrice: Number(e.target.value) })
-                      }
-                      placeholder="Enter expected price"
-                      required
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label><FaComments className="btn-icon" /> Additional Comments</label>
-                    <textarea
-                      value={formData.comments}
-                      onChange={(e) => setFormData({ ...formData, comments: e.target.value })}
-                      placeholder="Enter any additional comments"
-                    />
-                  </div>
-
-                  <button className="btn" type="submit" disabled={loading}>
-                    {loading ? (
-                      <>
-                        <FaSpinner className="fa-spin btn-icon" /> Posting...
-                      </>
-                    ) : (
-                      <>
-                        <FaPlus className="btn-icon" /> Post Crop
-                      </>
-                    )}
-                  </button>
-
-                  {localError && (
-                    <div className="error-box">
-                      <FaExclamationCircle size={20} />
-                      <span className="error-text">{localError}</span>
-                    </div>
-                  )}
-                </form>
-              </div>
-            </div>
-
-            {/* Crops List Section */}
-            <div className="card">
-              <div className="section-header">
-                <FaLeaf size={24} color="var(--primary)" />
-                <h2 className="section-title">Your Posted Crops</h2>
-              </div>
+            {/* Crops List */}
+            <Animated.View
+              entering={FadeInDown.duration(400).delay(100)}
+              style={styles.card}
+            >
+              <View style={styles.sectionHeader}>
+                <Ionicons name="leaf" size={24} color={theme.colors.primary} />
+                <Text style={styles.sectionTitle}>Your Posted Crops</Text>
+              </View>
 
               {loading ? (
-                <div className="loading-crops-container">
-                  <FaSpinner className="fa-spin" style={{ fontSize: '2rem', color: 'var(--primary)' }} />
-                  <p className="loading-crops-text">Loading crops...</p>
-                </div>
+                <View style={styles.emptyContainer}>
+                  <ActivityIndicator size="large" color={theme.colors.primary} />
+                  <Text style={styles.emptyText}>Loading crops...</Text>
+                </View>
               ) : crops.length === 0 ? (
-                <div className="empty-crops-container">
-                  <FaLeaf size={60} color="var(--text-light)" />
-                  <p className="empty-crops-text">No crops posted yet. Add your first crop using the form above.</p>
-                </div>
+                <View style={styles.emptyContainer}>
+                  <Ionicons name="leaf-outline" size={60} color={theme.colors.textLight} />
+                  <Text style={styles.emptyText}>No crops posted yet. Add your first crop using the button above.</Text>
+                </View>
               ) : (
-                <div className="crops-list">
-                  {crops.map((crop, index) => renderCropCard(crop, index))}
-                </div>
+                <FlatList
+                  data={crops}
+                  renderItem={renderCropCard}
+                  keyExtractor={(item) => item.id.toString()}
+                  showsVerticalScrollIndicator={false}
+                  scrollEnabled={false}
+                />
               )}
-            </div>
-          </div>
+            </Animated.View>
+          </>
         )}
-      </div>
-    </div>
+      </ScrollView>
+    </SafeAreaView>
   );
 
 };

@@ -424,4 +424,4 @@ Be detailed and use layman-friendly language so that even a farmer with no techn
         raise HTTPException(status_code=500, detail=f"Image classification failed: {str(e)}")
 
 if __name__ == "__main__":
-    uvicorn.run("backend:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("Backend:app", host="0.0.0.0", port=8000, reload=True)

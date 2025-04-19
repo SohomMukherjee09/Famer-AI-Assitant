@@ -10,6 +10,7 @@ import ChatbotScreen from '../screens/ChatbotScreen';
 import WeatherScreen from '../screens/WeatherScreen';
 import MarketplaceScreen from '../screens/MarketPlace';
 import GovernmentInitiativesScreen from '../screens/GovernmentInitiativesScreen';
+import ProductVerificationScreen from '../screens/ProductVerificationScreen';
 
 // Theme
 import theme from '../theme/theme';
@@ -30,6 +31,8 @@ const BottomTabNavigator = () => {
             iconName = focused ? 'cloud' : 'cloud-outline';
           } else if (route.name === 'Market') {
             iconName = focused ? 'basket' : 'basket-outline';
+          } else if (route.name === 'Verify') {
+            iconName = focused ? 'qr-code' : 'qr-code-outline';
           } else if (route.name === 'Government') {
             iconName = focused ? 'document-text' : 'document-text-outline';
           } else if (route.name === 'Assistant') {
@@ -57,6 +60,7 @@ const BottomTabNavigator = () => {
         },
         tabBarActiveTintColor: route.name === 'Market' ? theme.colors.secondary :
                                route.name === 'Government' ? theme.colors.tertiary :
+                               route.name === 'Verify' ? theme.colors.info :
                                theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textSecondary,
         tabBarStyle: styles.tabBar,
@@ -71,6 +75,7 @@ const BottomTabNavigator = () => {
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Weather" component={WeatherScreen} />
       <Tab.Screen name="Market" component={MarketplaceScreen} options={{ headerShown: false }} />
+      <Tab.Screen name="Verify" component={ProductVerificationScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Government" component={GovernmentInitiativesScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
