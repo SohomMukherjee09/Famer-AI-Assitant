@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useRef } from "react";
 import SpeechRecognition, { useSpeechRecognition } from "react-speech-recognition";
 import axios from "axios";
@@ -12,21 +11,11 @@ interface HistoryItem {
     timestamp: Date;
 }
 
-// Define backend URLs with multiple port options
+// Define backend URLs
 const BACKEND_URLS = {
-    // Standard ports
-    localhost8000: "http://localhost:8000",
-    ip8000: "http://127.0.0.1:8000",
-    // Alternative ports
-    localhost5000: "http://localhost:5000",
-    ip5000: "http://127.0.0.1:5000",
-    // FastAPI default port
-    localhost8080: "http://localhost:8080",
-    ip8080: "http://127.0.0.1:8080",
-    // Mobile-specific URLs
-    android: "http://10.0.2.2:8000", // Android emulator special IP
-    // Replace with your actual computer's IP address when testing on physical devices
-    physical: "http://192.168.1.100:8000" // Your computer's IP on your local network
+    localhost8000: "http://localhost:8000", // For web/local development
+    android: "http://10.0.2.2:8000", // For Android emulator
+    physical: "http://192.168.1.100:8000" // Replace with your machine’s actual IP
 };
 
 const ChatbotScreen: React.FC = () => {
@@ -66,68 +55,39 @@ const ChatbotScreen: React.FC = () => {
     useEffect(() => {
         const checkServerConnection = async () => {
             try {
-                // Create a prioritized list of URLs to try based on platform
                 let prioritizedUrls: [string, string][] = [];
-
-                // First try platform-specific URLs
                 if (Platform.OS === 'android') {
                     prioritizedUrls.push(['android', BACKEND_URLS.android]);
-                } else if (Platform.OS === 'ios') {
+                } else {
                     prioritizedUrls.push(['localhost8000', BACKEND_URLS.localhost8000]);
-                } else if (Platform.OS === 'web') {
-                    prioritizedUrls.push(['localhost8000', BACKEND_URLS.localhost8000]);
-                    prioritizedUrls.push(['ip8000', BACKEND_URLS.ip8000]);
                 }
-
-                // Then add physical device URL as a fallback
                 prioritizedUrls.push(['physical', BACKEND_URLS.physical]);
 
-                // Then add all remaining URLs
-                const remainingUrls = Object.entries(BACKEND_URLS).filter(
-                    ([key]) => !prioritizedUrls.some(([pKey]) => pKey === key)
-                );
-                prioritizedUrls = [...prioritizedUrls, ...remainingUrls];
-
                 console.log('Platform:', Platform.OS);
-                console.log('Trying URLs in order:', prioritizedUrls.map(([key]) => key).join(', '));
+                console.log('Trying URLs:', prioritizedUrls.map(([key]) => key).join(', '));
 
                 let connected = false;
 
                 for (const [urlKey, url] of prioritizedUrls) {
-                    // First try the health endpoint
                     try {
-                        console.log(`Trying ${urlKey} health endpoint...`);
-                        // Set a timeout for the request
-                        const response = await axios.get(`${url}/health`, { timeout: 5000 });
-                        console.log(`✅ Connected to backend at ${url}/health`);
+                        console.log(`Trying ${urlKey} /test endpoint...`);
+                        const response = await axios.post(`${url}/test`, {}, { timeout: 5000 });
+                        console.log(`✅ Connected to backend at ${url}/test`);
                         connected = true;
                         break;
-                    } catch (healthError) {
-                        console.log(`❌ Health endpoint not available at ${url}`);
-
-                        // Then try the root URL
-                        try {
-                            console.log(`Trying ${urlKey} root URL...`);
-                            await axios.get(url, { timeout: 5000 });
-                            console.log(`✅ Connected to backend root at ${url}`);
-                            connected = true;
-                            break;
-                        } catch (rootError) {
-                            console.log(`❌ Could not connect to ${url}`);
-                        }
+                    } catch (error) {
+                        console.log(`❌ Failed to connect to ${url}/test:`, error.message);
                     }
                 }
 
                 if (!connected) {
-                    // If we get here, all connection attempts failed
                     throw new Error("Could not connect to any backend URL");
                 }
             } catch (error) {
                 console.error("Server connection error:", error);
                 setError(
-                    "Unable to connect to the AI server. Please check if the backend is running. " +
-                    "The server should be running on one of these ports: 8000, 5000, or 8080. " +
-                    "If using a physical device, make sure you're connected to the same network as the server."
+                    "Unable to connect to the AI server. Please ensure the backend is running on port 8000. " +
+                    "If using a physical device, ensure both devices are on the same network."
                 );
             }
         };
@@ -147,99 +107,44 @@ const ChatbotScreen: React.FC = () => {
         setError(null);
 
         try {
-            // Log the request payload for debugging
-            console.log("Request payload:", { message: userInput });
-
-            // Create a prioritized list of URLs to try based on platform
             let prioritizedUrls: [string, string][] = [];
-
-            // First try platform-specific URLs
             if (Platform.OS === 'android') {
                 prioritizedUrls.push(['android', BACKEND_URLS.android]);
-            } else if (Platform.OS === 'ios') {
+            } else {
                 prioritizedUrls.push(['localhost8000', BACKEND_URLS.localhost8000]);
-            } else if (Platform.OS === 'web') {
-                prioritizedUrls.push(['localhost8000', BACKEND_URLS.localhost8000]);
-                prioritizedUrls.push(['ip8000', BACKEND_URLS.ip8000]);
             }
-
-            // Then add physical device URL as a fallback
             prioritizedUrls.push(['physical', BACKEND_URLS.physical]);
 
-            // Then add all remaining URLs
-            const remainingUrls = Object.entries(BACKEND_URLS).filter(
-                ([key]) => !prioritizedUrls.some(([pKey]) => pKey === key)
-            );
-            prioritizedUrls = [...prioritizedUrls, ...remainingUrls];
-
-            console.log('Trying URLs for response in order:', prioritizedUrls.map(([key]) => key).join(', '));
+            console.log('Trying URLs:', prioritizedUrls.map(([key]) => key).join(', '));
             let responseReceived = false;
 
-            // First try all URLs with get-response endpoint
             for (const [urlKey, url] of prioritizedUrls) {
+                // Try with nested payload first
                 try {
-                    console.log(`Trying get-response endpoint at ${urlKey}...`);
-
-                    // Try different request formats
-                    let response = null;
-
-                    // Format 1: { message: userInput }
-                    try {
-                        console.log(`Trying format: { message: "${userInput}" }`);
-                        response = await axios.post(`${url}/get-response`, { message: userInput });
-                        console.log(`Format 1 succeeded!`);
-                    } catch (format1Error: any) {
-                        console.log(`Format 1 failed: ${format1Error.message}`);
-
-                        // Format 2: { text: userInput }
-                        try {
-                            console.log(`Trying format: { text: "${userInput}" }`);
-                            response = await axios.post(`${url}/get-response`, { text: userInput });
-                            console.log(`Format 2 succeeded!`);
-                        } catch (format2Error: any) {
-                            console.log(`Format 2 failed: ${format2Error.message}`);
-
-                            // Format 3: { query: userInput }
-                            try {
-                                console.log(`Trying format: { query: "${userInput}" }`);
-                                response = await axios.post(`${url}/get-response`, { query: userInput });
-                                console.log(`Format 3 succeeded!`);
-                            } catch (format3Error: any) {
-                                console.log(`Format 3 failed: ${format3Error.message}`);
-
-                                // Format 4: Just the string
-                                try {
-                                    console.log(`Trying format: plain text "${userInput}"`);
-                                    response = await axios.post(`${url}/get-response`, userInput, {
-                                        headers: {
-                                            'Content-Type': 'text/plain'
-                                        }
-                                    });
-                                    console.log(`Format 4 succeeded!`);
-                                } catch (format4Error: any) {
-                                    console.log(`Format 4 failed: ${format4Error.message}`);
-                                    // All formats failed, throw the last error
-                                    throw format4Error;
-                                }
+                    console.log(`Trying get-response at ${urlKey} with format { request: { text: "${userInput}" } }`);
+                    const response = await axios.post(
+                        `${url}/get-response`,
+                        { request: { text: userInput } },
+                        {
+                            timeout: 15000,
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': 'Bearer mock-token'
                             }
                         }
-                    }
+                    );
 
-                    // If we got a response, process it
-                    if (response && response.data && response.data.response) {
+                    if (response.data && response.data.response) {
                         const formattedResponse = formatResponse(response.data.response);
                         setResponse(formattedResponse);
 
-                        // Add to history with timestamp
                         const newHistoryItem: HistoryItem = {
                             question: userInput,
                             answer: formattedResponse,
                             timestamp: new Date()
                         };
-
                         setHistory(prevHistory => [newHistoryItem, ...prevHistory]);
 
-                        // Clear input after successful response
                         resetTranscript();
                         setInputText("");
 
@@ -247,43 +152,79 @@ const ChatbotScreen: React.FC = () => {
                         responseReceived = true;
                         break;
                     } else {
-                        console.log(`Got response but no data.response field`);
                         throw new Error(`Invalid response format from ${urlKey}`);
                     }
-                } catch (error) {
-                    console.error(`Error with ${urlKey} get-response:`, error);
-                    // Continue to next URL
-                }
-            }
+                } catch (error: any) {
+                    console.error(`Error with ${urlKey} get-response (nested payload):`, error);
+                    if (error.response) {
+                        console.error(`Response status:`, error.response.status);
+                        console.error(`Response data:`, JSON.stringify(error.response.data, null, 2));
+                    }
 
-            // If get-response failed on all URLs, try simple-response
-            if (!responseReceived) {
-                console.error("All get-response attempts failed, trying simple-response...");
-                setError("Primary AI endpoint failed. Trying backup endpoint...");
-
-                // Try all URLs with simple-response endpoint
-                for (const [urlKey, url] of prioritizedUrls) {
+                    // Retry with original payload
+                    console.log(`Retrying ${urlKey} get-response with format { text: "${userInput}" }`);
                     try {
-                        console.log(`Trying simple-response endpoint at ${urlKey}...`);
-                        const fallbackRes = await axios.post(`${url}/simple-response`, {
-                            message: userInput
-                        });
-
-                        if (fallbackRes.data && fallbackRes.data.response) {
-                            const formattedResponse = formatResponse(fallbackRes.data.response);
+                        const retryResponse = await axios.post(
+                            `${url}/get-response`,
+                            { text: userInput },
+                            {
+                                timeout: 15000,
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                }
+                            }
+                        );
+                        if (retryResponse.data && retryResponse.data.response) {
+                            const formattedResponse = formatResponse(retryResponse.data.response);
                             setResponse(formattedResponse);
-                            setError(null);
 
-                            // Add to history
                             const newHistoryItem: HistoryItem = {
                                 question: userInput,
                                 answer: formattedResponse,
                                 timestamp: new Date()
                             };
-
                             setHistory(prevHistory => [newHistoryItem, ...prevHistory]);
 
-                            // Clear input
+                            resetTranscript();
+                            setInputText("");
+
+                            console.log(`✅ Successfully got response from ${urlKey} on retry`);
+                            responseReceived = true;
+                            break;
+                        }
+                    } catch (retryError: any) {
+                        console.error(`Retry error with ${urlKey} get-response:`, retryError);
+                        if (retryError.response) {
+                            console.error(`Retry response data:`, JSON.stringify(retryError.response.data, null, 2));
+                        }
+                    }
+                }
+            }
+
+            if (!responseReceived) {
+                console.log("Trying simple-response endpoint...");
+                setError("Primary AI endpoint failed. Trying backup endpoint...");
+
+                for (const [urlKey, url] of prioritizedUrls) {
+                    try {
+                        console.log(`Trying simple-response at ${urlKey}`);
+                        const fallbackRes = await axios.post(
+                            `${url}/simple-response`,
+                            { text: userInput },
+                            { timeout: 5000 }
+                        );
+                        if (fallbackRes.data && fallbackRes.data.response) {
+                            const formattedResponse = formatResponse(fallbackRes.data.response);
+                            setResponse(formattedResponse);
+                            setError(null);
+
+                            const newHistoryItem: HistoryItem = {
+                                question: userInput,
+                                answer: formattedResponse,
+                                timestamp: new Date()
+                            };
+                            setHistory(prevHistory => [newHistoryItem, ...prevHistory]);
+
                             resetTranscript();
                             setInputText("");
 
@@ -293,17 +234,12 @@ const ChatbotScreen: React.FC = () => {
                         }
                     } catch (fallbackError) {
                         console.error(`Error with ${urlKey} simple-response:`, fallbackError);
-                        // Continue to next URL
                     }
                 }
             }
 
-            // If all attempts failed
             if (!responseReceived) {
-                setError(
-                    "All AI endpoints failed. Please check if the backend server is running. " +
-                    "The server should be running on one of these ports: 8000, 5000, or 8080."
-                );
+                setError("All AI endpoints failed. Please check if the backend server is running on port 8000.");
             }
         } finally {
             setLoading(false);
@@ -512,19 +448,15 @@ const ChatbotScreen: React.FC = () => {
                                     }}
                                     onClick={async () => {
                                         try {
-                                            // Try all URLs
                                             const urlsToTry = Object.entries(BACKEND_URLS);
                                             let success = false;
                                             let results = [];
 
-                                            // Test simple-response endpoint
                                             results.push(`----- Testing simple-response endpoint -----`);
                                             for (const [urlKey, url] of urlsToTry) {
                                                 try {
                                                     console.log(`Testing ${urlKey} simple-response...`);
-                                                    const testRes = await axios.post(`${url}/simple-response`, {
-                                                        message: "Hello"
-                                                    });
+                                                    const testRes = await axios.post(`${url}/simple-response`, { text: "Hello" });
                                                     results.push(`✅ ${urlKey}: Success - ${testRes.data ? 'Got response' : 'No data'}`);
                                                     success = true;
                                                 } catch (urlErr) {
@@ -532,49 +464,59 @@ const ChatbotScreen: React.FC = () => {
                                                 }
                                             }
 
-                                            // Test get-response endpoint with different formats
                                             results.push(`\n----- Testing get-response endpoint -----`);
-
-                                            // Only test the first working URL to save time
                                             const workingUrl = urlsToTry.find(([key, _]) => {
                                                 return results.some(result => result.includes(`✅ ${key}: Success`));
                                             });
 
                                             if (workingUrl) {
                                                 const [urlKey, url] = workingUrl;
-                                                results.push(`Testing formats on ${urlKey}...`);
-
-                                                // Format 1: { message: "Hello" }
+                                                results.push(`Testing nested payload on ${urlKey}...`);
                                                 try {
-                                                    await axios.post(`${url}/get-response`, { message: "Hello" });
-                                                    results.push(`✅ Format 1 { message: "Hello" }: Success`);
-                                                } catch (format1Err) {
-                                                    results.push(`❌ Format 1 { message: "Hello" }: ${format1Err.message}`);
+                                                    const response = await axios.post(
+                                                        `${url}/get-response`,
+                                                        { request: { text: "Hello" } },
+                                                        {
+                                                            headers: {
+                                                                'Content-Type': 'application/json',
+                                                                'Authorization': 'Bearer mock-token'
+                                                            }
+                                                        }
+                                                    );
+                                                    results.push(`✅ Nested payload { request: { text: "Hello" } }: Success`);
+                                                } catch (formatErr: any) {
+                                                    results.push(`❌ Nested payload: ${formatErr.message}`);
+                                                    if (formatErr.response) {
+                                                        results.push(`Response data: ${JSON.stringify(formatErr.response.data, null, 2)}`);
+                                                    }
                                                 }
 
-                                                // Format 2: { text: "Hello" }
+                                                results.push(`Testing original payload on ${urlKey}...`);
                                                 try {
-                                                    await axios.post(`${url}/get-response`, { text: "Hello" });
-                                                    results.push(`✅ Format 2 { text: "Hello" }: Success`);
-                                                } catch (format2Err) {
-                                                    results.push(`❌ Format 2 { text: "Hello" }: ${format2Err.message}`);
-                                                }
-
-                                                // Format 3: { query: "Hello" }
-                                                try {
-                                                    await axios.post(`${url}/get-response`, { query: "Hello" });
-                                                    results.push(`✅ Format 3 { query: "Hello" }: Success`);
-                                                } catch (format3Err) {
-                                                    results.push(`❌ Format 3 { query: "Hello" }: ${format3Err.message}`);
+                                                    const response = await axios.post(
+                                                        `${url}/get-response`,
+                                                        { text: "Hello" },
+                                                        {
+                                                            headers: {
+                                                                'Content-Type': 'application/json'
+                                                            }
+                                                        }
+                                                    );
+                                                    results.push(`✅ Original payload { text: "Hello" }: Success`);
+                                                } catch (formatErr: any) {
+                                                    results.push(`❌ Original payload: ${formatErr.message}`);
+                                                    if (formatErr.response) {
+                                                        results.push(`Response data: ${JSON.stringify(formatErr.response.data, null, 2)}`);
+                                                    }
                                                 }
                                             } else {
-                                                results.push(`No working URL found to test get-response formats`);
+                                                results.push(`No working URL found to test get-response format`);
                                             }
 
                                             if (success) {
                                                 alert(`API Test Results:\n\n${results.join('\n')}`);
                                             } else {
-                                                alert(`All API Tests Failed:\n\n${results.join('\n')}\n\nPlease check if the backend server is running.`);
+                                                alert(`All API Tests Failed:\n\n${results.join('\n')}\n\nPlease check if the backend server is running on port 8000.`);
                                             }
                                         } catch (err: any) {
                                             alert(`API Test Failed: ${err.message}`);
@@ -593,16 +535,15 @@ const ChatbotScreen: React.FC = () => {
 };
 
 // Add keyframes for spinner animation - only for web platform
-// Only add the style element if we're on web
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
-  const styleElement = document.createElement('style');
-  styleElement.textContent = `
-  @keyframes spin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-  }
-  `;
-  document.head.appendChild(styleElement);
+    const styleElement = document.createElement('style');
+    styleElement.textContent = `
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+    `;
+    document.head.appendChild(styleElement);
 }
 
 export default ChatbotScreen;

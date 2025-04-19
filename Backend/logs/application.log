@@ -1,0 +1,24 @@
+[ 2025-04-19 17:17:06,806 ] anotherbackend - INFO - Test endpoint called with request: {}
+[ 2025-04-19 17:17:31,272 ] anotherbackend - INFO - Simple response requested with input: {'text': 'how to grow potato\n'}
+[ 2025-04-19 17:18:26,539 ] anotherbackend - INFO - Test endpoint called with request: {}
+[ 2025-04-19 17:18:55,198 ] anotherbackend - INFO - Simple response requested with input: {'text': 'how to grow potato'}
+[ 2025-04-19 17:24:40,150 ] anotherbackend - INFO - Test endpoint called with request: {}
+[ 2025-04-19 17:25:08,245 ] anotherbackend - INFO - Simple response requested with input: {'text': 'hwllo'}
+[ 2025-04-19 17:29:56,428 ] anotherbackend - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-19 17:29:56,428 ] anotherbackend - INFO - GOOGLE_API_KEY: set
+[ 2025-04-19 17:29:56,428 ] anotherbackend - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-19 17:30:30,299 ] anotherbackend - INFO - Test endpoint called with request: {}
+[ 2025-04-19 17:30:42,258 ] anotherbackend - INFO - Received request: {'text': '', 'userInput': ''}
+[ 2025-04-19 17:30:42,259 ] anotherbackend - INFO - Processing request for user_id: dev-user
+[ 2025-04-19 17:30:42,259 ] anotherbackend - ERROR - No input text provided
+[ 2025-04-19 17:30:42,260 ] anotherbackend - ERROR - HTTP error: No input text provided
+[ 2025-04-19 17:30:42,270 ] anotherbackend - INFO - Received request: {'text': 'What crops are suitable for sandy soil?', 'userInput': ''}
+[ 2025-04-19 17:30:42,270 ] anotherbackend - INFO - Processing request for user_id: dev-user
+[ 2025-04-19 17:30:42,892 ] anotherbackend - INFO - Detected language: en
+[ 2025-04-19 17:31:41,241 ] anotherbackend - INFO - Received request: {'text': '', 'userInput': ''}
+[ 2025-04-19 17:31:41,241 ] anotherbackend - INFO - Processing request for user_id: dev-user
+[ 2025-04-19 17:31:41,241 ] anotherbackend - ERROR - No input text provided
+[ 2025-04-19 17:31:41,242 ] anotherbackend - ERROR - HTTP error: No input text provided
+[ 2025-04-19 17:31:41,252 ] anotherbackend - INFO - Received request: {'text': 'potato growing tips', 'userInput': ''}
+[ 2025-04-19 17:31:41,252 ] anotherbackend - INFO - Processing request for user_id: dev-user
+[ 2025-04-19 17:31:41,720 ] anotherbackend - INFO - Detected language: en
