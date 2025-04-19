@@ -1,5 +1,7 @@
 import { authService } from './authService';
 
+import { Platform } from 'react-native';
+
 // Define backend URLs with multiple port options
 const BACKEND_URLS = {
   // Standard ports
@@ -10,7 +12,11 @@ const BACKEND_URLS = {
   ip5000: "http://127.0.0.1:5000",
   // FastAPI default port
   localhost8080: "http://localhost:8080",
-  ip8080: "http://127.0.0.1:8080"
+  ip8080: "http://127.0.0.1:8080",
+  // Mobile-specific URLs
+  android: "http://10.0.2.2:8000", // Android emulator special IP
+  // Replace with your actual computer's IP address when testing on physical devices
+  physical: "http://192.168.88.3:8000" // Your computer's IP on your local network
 };
 
 // Default to localhost:8000, but this will be dynamically determined
@@ -18,26 +24,64 @@ let BASE_URL = BACKEND_URLS.localhost8000;
 
 // Function to find a working backend URL
 const findWorkingBackendUrl = async (): Promise<string> => {
-  // Try all possible backend URLs
-  const urlsToTry = Object.entries(BACKEND_URLS);
+  // Create a prioritized list of URLs to try based on platform
+  let prioritizedUrls: [string, string][] = [];
 
-  for (const [, url] of urlsToTry) {
+  // First try platform-specific URLs
+  if (Platform.OS === 'android') {
+    prioritizedUrls.push(['android', BACKEND_URLS.android]);
+  } else if (Platform.OS === 'ios') {
+    prioritizedUrls.push(['localhost8000', BACKEND_URLS.localhost8000]);
+  } else if (Platform.OS === 'web') {
+    prioritizedUrls.push(['localhost8000', BACKEND_URLS.localhost8000]);
+    prioritizedUrls.push(['ip8000', BACKEND_URLS.ip8000]);
+  }
+
+  // Then add physical device URL as a fallback
+  prioritizedUrls.push(['physical', BACKEND_URLS.physical]);
+
+  // Then add all remaining URLs
+  const remainingUrls = Object.entries(BACKEND_URLS).filter(
+    ([key]) => !prioritizedUrls.some(([pKey]) => pKey === key)
+  );
+  prioritizedUrls = [...prioritizedUrls, ...remainingUrls];
+
+  console.log('Trying URLs in order:', prioritizedUrls.map(([key]) => key).join(', '));
+
+  // Try each URL in the prioritized order
+  for (const [key, url] of prioritizedUrls) {
     try {
-      // Try the health endpoint
-      const response = await fetch(`${url}/health`, { method: 'GET' });
+      console.log(`Trying ${key} at ${url}...`);
+      // Try the health endpoint with a timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+
+      const response = await fetch(`${url}/health`, {
+        method: 'GET',
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+
       if (response.ok) {
-        console.log(`Found working backend at ${url}`);
+        console.log(`✅ Found working backend at ${url}`);
         return url;
       }
     } catch (error) {
       // Continue to next URL
-      console.log(`Backend not available at ${url}`);
+      console.log(`❌ Backend not available at ${url}: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   }
 
-  // If no URL works, return the default
-  console.warn('No working backend found, using default');
-  return BACKEND_URLS.localhost8000;
+  // If no URL works, return the default based on platform
+  console.warn('⚠️ No working backend found, using default');
+  if (Platform.OS === 'android') {
+    return BACKEND_URLS.android;
+  } else if (Platform.OS === 'ios') {
+    return BACKEND_URLS.localhost8000;
+  } else {
+    return BACKEND_URLS.localhost8000;
+  }
 };
 
 // Initialize the BASE_URL when the app starts
