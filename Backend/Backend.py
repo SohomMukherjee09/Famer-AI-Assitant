@@ -149,51 +149,91 @@ class CityOnlyRequest(BaseModel):
 # AI Response Generation with Memory (including context for the latest query)
 @app.post("/get-response")
 async def get_response(request: TextRequest, token: dict = Depends(verify_token) if not os.getenv('DEVELOPMENT_MODE') else None):
-    print("Received request:", request)
-    """Generates an AI response while remembering past 10 messages and including them for context, but not showing them in the final response."""
+    print("Received request:", request.dict())  # Log the request
+    logging.info(f"Received request: {request.dict()}")
     user_id = token.get('uid') if token else 'dev-user'
     try:
-        # Get the input text from either text or userInput field
         input_text = request.get_input()
         if not input_text:
+            logging.error("No input text provided")
             raise HTTPException(status_code=400, detail="No input text provided")
 
-        # Detect language of the request
         language = detect_language(input_text)
         prompt = get_prompt_template(language)
-        print("language is:",language)
-        # Store the current user's message
+        logging.info(f"Detected language: {language}")
+
         chat_history.append(f"User: {input_text}")
         if len(chat_history) > 10:
-            chat_history.pop(0)  # Keep only the last 10 messages (user queries)
+            chat_history.pop(0)
 
-        # Prepare the full chat history, excluding the previous responses from the final output
-        full_chat_history = "\n".join(chat_history)  # This includes the user queries only
-
-        # Adjust the prompt to include the full chat history, without showing previous responses in the output
-        current_conversation = f"User: {input_text}\nAI:"
-
-        # Use the `RunnableSequence` to process the conversation, providing the context (chat history)
+        full_chat_history = "\n".join(chat_history)
         conversation_chain = RunnableSequence(prompt | llm)
-
-        # Invoke the model with chat history as context (for generating a response)
         response = conversation_chain.invoke({
-            "chat_history": full_chat_history,  # Full history as context for the model
-            "query": input_text  # Current query being asked by the user
+            "chat_history": full_chat_history,
+            "query": input_text
         })
 
-        # Clean the AI response (to ensure no unwanted characters or formatting)
         formatted_response = clean_text(response.content)
-
-        # Return only the current AI response (and optionally, chat history for debugging purposes)
         return {
             "response": formatted_response,
             "language": language,
         }
 
+    except HTTPException as he:
+        logging.error(f"HTTP error: {he.detail}")
+        raise
     except Exception as e:
-        logging.error(f"AI response generation failed: {e}")
-        raise HTTPException(status_code=500, detail="AI response generation failed")
+        logging.error(f"AI response generation failed: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"AI response generation failed: {str(e)}")
+
+
+# @app.post("/get-response")
+# async def get_response(request: TextRequest, token: dict = Depends(verify_token) if not os.getenv('DEVELOPMENT_MODE') else None):
+#     print("Received request:", request)
+#     """Generates an AI response while remembering past 10 messages and including them for context, but not showing them in the final response."""
+#     user_id = token.get('uid') if token else 'dev-user'
+#     try:
+#         # Get the input text from either text or userInput field
+#         input_text = request.get_input()
+#         if not input_text:
+#             raise HTTPException(status_code=400, detail="No input text provided")
+
+#         # Detect language of the request
+#         language = detect_language(input_text)
+#         prompt = get_prompt_template(language)
+#         print("language is:",language)
+#         # Store the current user's message
+#         chat_history.append(f"User: {input_text}")
+#         if len(chat_history) > 10:
+#             chat_history.pop(0)  # Keep only the last 10 messages (user queries)
+
+#         # Prepare the full chat history, excluding the previous responses from the final output
+#         full_chat_history = "\n".join(chat_history)  # This includes the user queries only
+
+#         # Adjust the prompt to include the full chat history, without showing previous responses in the output
+#         current_conversation = f"User: {input_text}\nAI:"
+
+#         # Use the `RunnableSequence` to process the conversation, providing the context (chat history)
+#         conversation_chain = RunnableSequence(prompt | llm)
+
+#         # Invoke the model with chat history as context (for generating a response)
+#         response = conversation_chain.invoke({
+#             "chat_history": full_chat_history,  # Full history as context for the model
+#             "query": input_text  # Current query being asked by the user
+#         })
+
+#         # Clean the AI response (to ensure no unwanted characters or formatting)
+#         formatted_response = clean_text(response.content)
+
+#         # Return only the current AI response (and optionally, chat history for debugging purposes)
+#         return {
+#             "response": formatted_response,
+#             "language": language,
+#         }
+
+#     except Exception as e:
+#         logging.error(f"AI response generation failed: {e}")
+#         raise HTTPException(status_code=500, detail="AI response generation failed")
 
 #forecst
 def get_5_day_forecast(city, api_key):
