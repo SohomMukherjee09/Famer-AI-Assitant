@@ -322,12 +322,12 @@ const TraderScreen: React.FC = () => {
 
                                             <View style={styles.cropDetailRow}>
                                                 <Ionicons name="basket-outline" size={16} color={theme.colors.textSecondary} />
-                                                <Text style={styles.cropDetailText}>{crop.quantity} KG</Text>
+                                                <Text style={styles.cropDetailText}>{crop.quantity.toLocaleString()} KG</Text>
                                             </View>
 
                                             <View style={styles.cropDetailRow}>
                                                 <Ionicons name="cash-outline" size={16} color={theme.colors.textSecondary} />
-                                                <Text style={styles.cropDetailText}>₹{formatEther(crop.expectedPrice)}</Text>
+                                                <Text style={styles.cropDetailText}>₹{crop.expectedPrice.toLocaleString()}</Text>
                                             </View>
 
                                             {crop.comments ? (

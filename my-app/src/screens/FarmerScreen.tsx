@@ -264,12 +264,12 @@ const FarmerScreen: React.FC = () => {
 
         <div className="crop-detail-row">
           <FaWeightHanging size={16} color="var(--text-secondary)" />
-          <span className="crop-detail-text">{crop.quantity} KG</span>
+          <span className="crop-detail-text">{crop.quantity.toLocaleString()} KG</span>
         </div>
 
         <div className="crop-detail-row">
           <FaMoneyBillWave size={16} color="var(--text-secondary)" />
-          <span className="crop-detail-text">₹{crop.expectedPrice}</span>
+          <span className="crop-detail-text">₹{crop.expectedPrice.toLocaleString()}</span>
         </div>
 
         {crop.comments && (
@@ -458,7 +458,7 @@ const FarmerScreen: React.FC = () => {
                       type="number"
                       value={formData.quantity}
                       onChange={(e) =>
-                        setFormData({ ...formData, quantity: parseFloat(e.target.value) })
+                        setFormData({ ...formData, quantity: Number(e.target.value) })
                       }
                       placeholder="Enter quantity"
                       required
@@ -471,7 +471,7 @@ const FarmerScreen: React.FC = () => {
                       type="number"
                       value={formData.expectedPrice}
                       onChange={(e) =>
-                        setFormData({ ...formData, expectedPrice: parseFloat(e.target.value) })
+                        setFormData({ ...formData, expectedPrice: Number(e.target.value) })
                       }
                       placeholder="Enter expected price"
                       required
