@@ -152,6 +152,159 @@ When testing on physical devices, update the API URL in `my-app/src/config/api.t
 - `/forecast`: Get weather forecast for a specific location
 - `/classify`: Classify plant diseases from images
 
+- # Technologies and Tools Used in Farmer Assistant
+
+This document provides a comprehensive list of all technologies, frameworks, libraries, and tools used in the Farmer Assistant project.
+
+## Frontend Technologies
+
+### Core Framework
+- **React Native**: Cross-platform mobile application framework
+- **Expo**: Development platform for React Native applications
+- **TypeScript**: Typed superset of JavaScript for improved development experience
+
+### UI/UX
+- **React Native Vector Icons**: Icon library for React Native
+- **Expo Linear Gradient**: For creating gradient backgrounds
+- **Lottie React Native**: For animations
+- **Expo Blur**: For blur effects in UI components
+- **React Native Reanimated**: For advanced animations
+- **React Native Gesture Handler**: For handling touch gestures
+
+### Navigation
+- **React Navigation**: Navigation library for React Native
+  - Native Stack Navigator
+  - Bottom Tab Navigator
+
+### State Management
+- **React Context API**: For global state management
+- **Custom Hooks**: For component-specific state management
+
+### Authentication
+- **Firebase Authentication**: For user authentication
+- **Expo Auth Session**: For OAuth authentication flows
+- **Expo Apple Authentication**: For Apple Sign-In
+
+### Data Storage
+- **Firebase Firestore**: Cloud database for storing application data
+- **Firebase Storage**: For storing user-uploaded images and files
+
+### API Communication
+- **Axios**: HTTP client for making API requests
+- **Fetch API**: Native API for making HTTP requests
+
+### Web3/Blockchain
+- **Ethers.js**: Library for interacting with Ethereum blockchain
+
+### Media
+- **Expo Image Picker**: For selecting images from device gallery or camera
+- **Expo Speech**: For text-to-speech functionality
+- **Expo Speech Recognition**: For speech-to-text functionality
+- **React Speech Recognition**: Web-based speech recognition
+
+### Monetization
+- **Expo Ads AdMob**: For displaying advertisements
+
+## Backend Technologies
+
+### Core Framework
+- **FastAPI**: Modern, high-performance web framework for building APIs with Python
+- **Uvicorn**: ASGI server for running FastAPI applications
+- **Python 3.11**: Programming language for backend development
+
+### Data Processing
+- **Pandas**: Data analysis and manipulation library
+- **NumPy**: Numerical computing library
+- **PIL (Pillow)**: Python Imaging Library for image processing
+
+### AI/ML
+- **Google Generative AI**: For AI-powered responses and image analysis
+- **LangChain**: Framework for developing applications powered by language models
+
+### Natural Language Processing
+- **LangDetect**: Language detection library
+- **Google Translate**: For translating text between languages
+- **GTTS (Google Text-to-Speech)**: For converting text to speech
+
+### Weather Data
+- **OpenWeather API**: For weather forecasts
+- **Meteostat**: For historical weather data
+- **Geopy**: For geocoding and reverse geocoding
+
+### Authentication & Security
+- **Firebase Admin**: For server-side authentication
+- **FastAPI Security**: For implementing security features
+- **Python-dotenv**: For managing environment variables
+
+### File Handling
+- **Python-multipart**: For handling file uploads
+- **Base64**: For encoding and decoding binary data
+
+### Data Validation
+- **Pydantic**: Data validation and settings management
+
+## Development Tools
+
+### Version Control
+- **Git**: Distributed version control system
+- **GitHub**: Hosting service for Git repositories
+
+### Development Environment
+- **Visual Studio Code**: Code editor
+- **Android Studio**: For Android emulator
+- **Xcode**: For iOS simulator (if using macOS)
+
+### Package Management
+- **npm**: Node package manager for frontend dependencies
+- **pip**: Python package manager for backend dependencies
+
+### Testing
+- **Expo Testing Library**: For testing React Native components
+- **Python unittest**: For testing backend code
+
+### Deployment
+- **Expo EAS Build**: For building native binaries
+- **Expo EAS Submit**: For submitting apps to app stores
+
+## Infrastructure
+
+### Hosting
+- **Firebase Hosting**: For hosting web version (if applicable)
+- **App Store**: For iOS app distribution
+- **Google Play Store**: For Android app distribution
+
+### Backend Hosting
+- **Local Development Server**: For development
+- **Cloud Hosting Options**:
+  - Heroku
+  - AWS
+  - Google Cloud Platform
+  - Microsoft Azure
+
+## APIs and External Services
+
+- **OpenWeather API**: For weather data
+- **Google Maps API**: For location services
+- **Firebase Services**: Authentication, Firestore, Storage
+- **Government Data APIs**: For agricultural data and government initiatives
+
+## Development Workflow
+
+### Code Quality
+- **ESLint**: JavaScript linter
+- **Prettier**: Code formatter
+- **TypeScript Compiler**: For type checking
+
+### Build Tools
+- **Metro Bundler**: React Native bundler
+- **Babel**: JavaScript compiler
+- **Webpack**: For web builds
+
+### Continuous Integration/Deployment
+- **GitHub Actions**: For CI/CD workflows (if implemented)
+
+This comprehensive list covers all the technologies and tools used in the Farmer Assistant project. The project leverages modern frameworks and libraries to provide a robust and feature-rich application for farmers.
+
 ## 🤝 Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
