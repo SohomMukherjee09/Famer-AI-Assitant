@@ -1,16 +1,26 @@
 import React, { useState, useRef } from 'react';
 import axios from 'axios';
-import { View, Text, TouchableOpacity, StyleSheet, Image, ScrollView, ActivityIndicator, SafeAreaView, Alert, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image, ScrollView, ActivityIndicator, SafeAreaView, Alert, Platform, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import theme from '../theme/theme';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
+import DiseaseDetailCard from '../components/DiseaseDetailCard';
 
 interface DiagnosisItem {
   text: string;
   date: string;
   language: string;
+}
+
+interface TreatmentPlan {
+  diseaseName: string;
+  severity: 'low' | 'medium' | 'high';
+  organicTreatments: string[];
+  chemicalTreatments: string[];
+  preventiveMeasures: string[];
+  recoveryTimeline: string;
 }
 
 interface ExpandedState {
@@ -27,6 +37,8 @@ const PlantDetectorScreen: React.FC = () => {
   const [error, setError] = useState<string>('');
   const [showHistory, setShowHistory] = useState<boolean>(false);
   const [expandedDiagnoses, setExpandedDiagnoses] = useState<ExpandedState>({});
+  const [treatmentPlan, setTreatmentPlan] = useState<TreatmentPlan | null>(null);
+  const [showTreatmentPlan, setShowTreatmentPlan] = useState<boolean>(false);
   // Audio state removed for web compatibility
 
   // Request camera permissions
@@ -148,12 +160,21 @@ const PlantDetectorScreen: React.FC = () => {
         timeout: 60000, // Increased timeout to 60 seconds
       });
 
-      const { diagnosis: diagnosisText, audio } = response.data;
+      const { diagnosis: diagnosisText, audio, treatment_plan } = response.data;
       setDiagnosis(diagnosisText);
 
       // Audio functionality
       if (audio) {
         setAudioUrl(`data:audio/mp3;base64,${audio}`);
+      }
+
+      // Process treatment plan if available
+      if (treatment_plan) {
+        // Generate mock treatment plan data (in a real app, this would come from the backend)
+        generateTreatmentPlan(diagnosisText);
+      } else {
+        // Generate mock treatment plan for demo purposes
+        generateTreatmentPlan(diagnosisText);
       }
 
       // Add to history
@@ -243,6 +264,51 @@ const PlantDetectorScreen: React.FC = () => {
       ...prev,
       [index]: !prev[index],
     }));
+  };
+
+  // Generate a mock treatment plan based on the diagnosis
+  const generateTreatmentPlan = (diagnosisText: string) => {
+    // Extract disease name from diagnosis (in a real app, this would be more sophisticated)
+    const diseaseName = diagnosisText.split('.')[0] || 'Plant Disease';
+
+    // Generate random severity
+    const severities: Array<'low' | 'medium' | 'high'> = ['low', 'medium', 'high'];
+    const severity = severities[Math.floor(Math.random() * severities.length)];
+
+    // Create mock treatment plan
+    const plan: TreatmentPlan = {
+      diseaseName,
+      severity,
+      organicTreatments: [
+        'Apply neem oil spray weekly to affected areas',
+        'Use compost tea as a natural fungicide',
+        'Introduce beneficial insects like ladybugs to control pests'
+      ],
+      chemicalTreatments: [
+        'Apply copper-based fungicide for severe infections',
+        'Use insecticidal soap for pest control',
+        'Consider systemic fungicides only if organic methods fail'
+      ],
+      preventiveMeasures: [
+        'Ensure proper spacing between plants for air circulation',
+        'Water at the base of plants to keep foliage dry',
+        'Rotate crops annually to prevent disease buildup in soil',
+        'Remove and destroy infected plant material'
+      ],
+      recoveryTimeline: 'With proper treatment, expect visible improvement within 2-3 weeks. Complete recovery may take 4-6 weeks depending on severity.'
+    };
+
+    setTreatmentPlan(plan);
+  };
+
+  // Show treatment plan modal
+  const handleShowTreatmentPlan = () => {
+    setShowTreatmentPlan(true);
+  };
+
+  // Hide treatment plan modal
+  const handleCloseTreatmentPlan = () => {
+    setShowTreatmentPlan(false);
   };
 
   // Helper function to convert base64 to blob (for web)
@@ -383,8 +449,42 @@ const PlantDetectorScreen: React.FC = () => {
               <Text style={styles.resultTitle}>Diagnosis Result</Text>
             </View>
             <Text style={styles.diagnosisText}>{diagnosis}</Text>
+
+            {treatmentPlan && (
+              <TouchableOpacity
+                style={styles.treatmentButton}
+                onPress={handleShowTreatmentPlan}
+              >
+                <Ionicons name="medkit-outline" size={20} color="white" style={styles.treatmentIcon} />
+                <Text style={styles.treatmentButtonText}>View Treatment Plan</Text>
+              </TouchableOpacity>
+            )}
           </Animated.View>
         ) : null}
+
+        {/* Treatment Plan Modal */}
+        {treatmentPlan && (
+          <Modal
+            visible={showTreatmentPlan}
+            transparent={true}
+            animationType="slide"
+            onRequestClose={handleCloseTreatmentPlan}
+          >
+            <View style={styles.modalContainer}>
+              <View style={styles.modalContent}>
+                <DiseaseDetailCard
+                  diseaseName={treatmentPlan.diseaseName}
+                  severity={treatmentPlan.severity}
+                  organicTreatments={treatmentPlan.organicTreatments}
+                  chemicalTreatments={treatmentPlan.chemicalTreatments}
+                  preventiveMeasures={treatmentPlan.preventiveMeasures}
+                  recoveryTimeline={treatmentPlan.recoveryTimeline}
+                  onClose={handleCloseTreatmentPlan}
+                />
+              </View>
+            </View>
+          </Modal>
+        )}
 
         {/* History Section */}
         <Animated.View entering={FadeInDown.delay(600).duration(500)} style={styles.historySection}>
@@ -709,6 +809,35 @@ const styles = StyleSheet.create({
   debugText: {
     fontSize: 12,
     color: theme.colors.textSecondary,
+  },
+  treatmentButton: {
+    backgroundColor: theme.colors.primary,
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  treatmentIcon: {
+    marginRight: 8,
+  },
+  treatmentButtonText: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 16,
+  },
+  modalContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    padding: 20,
+  },
+  modalContent: {
+    width: '100%',
+    maxWidth: 500,
   },
 });
 

@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   Modal,
   Platform,
-  Dimensions,
   Image,
   Alert
 } from 'react-native';
@@ -17,6 +16,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { VerifyStackParamList } from '../navigation/VerifyStackNavigator';
 import { AgriTradeContext } from '../services/AgriTrade';
 import QRCodeScanner from '../components/QRCodeScanner';
 import theme from '../theme/theme';
@@ -29,19 +29,12 @@ import {
   StageUpdate
 } from '../utils/SupplyChainFeatures';
 
-type RootStackParamList = {
-  MainTabs: undefined;
-  ProductVerification: undefined;
-};
-
-type ProductVerificationScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'ProductVerification'>;
-
-const { width } = Dimensions.get('window');
+type ProductVerificationScreenNavigationProp = NativeStackNavigationProp<VerifyStackParamList, 'ProductVerification'>;
 
 const ProductVerificationScreen: React.FC = () => {
   const navigation = useNavigation<ProductVerificationScreenNavigationProp>();
-  const { account, contract } = useContext(AgriTradeContext);
-  
+  const { contract } = useContext(AgriTradeContext);
+
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [showScanner, setShowScanner] = useState<boolean>(false);
@@ -69,23 +62,24 @@ const ProductVerificationScreen: React.FC = () => {
 
     try {
       // Get the supply chain contract
-      const supplyChainContract = await getSupplyChainContract(contract.runner.provider.getSigner());
-      
+      // In ethers v6, we need to use the contract's runner directly as the signer
+      const supplyChainContract = await getSupplyChainContract(contract.runner);
+
       // Get batch ID from code
       const batchId = await getBatchIdByCode(supplyChainContract, code);
-      
+
       if (batchId === '0') {
         throw new Error('Invalid batch code or product not found');
       }
-      
+
       // Get batch details
       const details = await getBatchDetails(supplyChainContract, batchId);
       setBatchDetails(details);
-      
+
       // Get stage history
       const history = await getStageHistory(supplyChainContract, batchId);
       setStageHistory(history);
-      
+
       // Get crop details from the main contract
       const crop = await contract.crops(details.cropId);
       setCropDetails({
@@ -95,11 +89,11 @@ const ProductVerificationScreen: React.FC = () => {
         quantity: parseInt(crop.quantity.toString()),
         expectedPrice: parseInt(crop.expectedPrice.toString()),
       });
-      
+
     } catch (err: any) {
       console.error('Error verifying product:', err);
       setError(err.message || 'Failed to verify product');
-      
+
       Alert.alert(
         'Verification Failed',
         'Could not verify this product. It may be counterfeit or the code may be invalid.',
@@ -117,14 +111,14 @@ const ProductVerificationScreen: React.FC = () => {
   };
 
   // Function to get stage icon
-  const getStageIcon = (stage: string): string => {
+  const getStageIcon = (stage: string) => {
     switch (stage.toLowerCase()) {
-      case 'harvested': return 'leaf-outline';
-      case 'processed': return 'construct-outline';
-      case 'packaged': return 'cube-outline';
-      case 'distributed': return 'car-outline';
-      case 'retail': return 'storefront-outline';
-      default: return 'ellipse-outline';
+      case 'harvested': return 'leaf-outline' as const;
+      case 'processed': return 'construct-outline' as const;
+      case 'packaged': return 'cube-outline' as const;
+      case 'distributed': return 'car-outline' as const;
+      case 'retail': return 'storefront-outline' as const;
+      default: return 'ellipse-outline' as const;
     }
   };
 
@@ -168,6 +162,15 @@ const ProductVerificationScreen: React.FC = () => {
               <Ionicons name="qr-code-outline" size={24} color="white" style={styles.scanIcon} />
               <Text style={styles.scanButtonText}>Scan QR Code</Text>
             </TouchableOpacity>
+
+            {/* Link to Product Certification */}
+            <TouchableOpacity
+              style={styles.certificationLink}
+              onPress={() => navigation.navigate('ProductCertification')}
+            >
+              <Ionicons name="shield-checkmark-outline" size={16} color={theme.colors.primary} />
+              <Text style={styles.certificationLinkText}>Get Your Products Certified</Text>
+            </TouchableOpacity>
           </View>
         </Animated.View>
 
@@ -193,17 +196,17 @@ const ProductVerificationScreen: React.FC = () => {
                 <Ionicons name="checkmark-circle" size={24} color={theme.colors.success} />
                 <Text style={styles.verifiedText}>Verified</Text>
               </View>
-              
+
               <Text style={styles.productTitle}>{cropDetails.name}</Text>
               <Text style={styles.batchCode}>Batch: {batchCode}</Text>
-              
+
               <View style={styles.detailsContainer}>
                 <View style={styles.detailRow}>
                   <Ionicons name="location-outline" size={20} color={theme.colors.primary} />
                   <Text style={styles.detailLabel}>Origin:</Text>
                   <Text style={styles.detailValue}>{cropDetails.location}</Text>
                 </View>
-                
+
                 <View style={styles.detailRow}>
                   <Ionicons name="calendar-outline" size={20} color={theme.colors.primary} />
                   <Text style={styles.detailLabel}>Harvested:</Text>
@@ -211,13 +214,13 @@ const ProductVerificationScreen: React.FC = () => {
                     {formatTimestamp(batchDetails.creationTime)}
                   </Text>
                 </View>
-                
+
                 <View style={styles.detailRow}>
                   <Ionicons name="scale-outline" size={20} color={theme.colors.primary} />
                   <Text style={styles.detailLabel}>Quantity:</Text>
                   <Text style={styles.detailValue}>{batchDetails.quantity} kg</Text>
                 </View>
-                
+
                 {batchDetails.additionalInfo && (
                   <View style={styles.additionalInfo}>
                     <Text style={styles.additionalInfoLabel}>Additional Information:</Text>
@@ -233,30 +236,30 @@ const ProductVerificationScreen: React.FC = () => {
           <Animated.View entering={FadeInDown.delay(300).duration(500)}>
             <View style={styles.timelineCard}>
               <Text style={styles.timelineTitle}>Supply Chain Journey</Text>
-              
+
               <View style={styles.timeline}>
                 {stageHistory.map((stage, index) => (
                   <View key={index} style={styles.timelineItem}>
                     <View style={styles.timelineIconContainer}>
-                      <Ionicons 
-                        name={getStageIcon(stage.stage)} 
-                        size={24} 
-                        color="white" 
+                      <Ionicons
+                        name={getStageIcon(stage.stage)}
+                        size={24}
+                        color="white"
                       />
                     </View>
-                    
+
                     <View style={styles.timelineContent}>
                       <Text style={styles.timelineStage}>{stage.stage}</Text>
                       <Text style={styles.timelineLocation}>{stage.location}</Text>
                       <Text style={styles.timelineDate}>
                         {formatTimestamp(stage.timestamp)}
                       </Text>
-                      
+
                       {stage.additionalInfo && (
                         <Text style={styles.timelineInfo}>{stage.additionalInfo}</Text>
                       )}
                     </View>
-                    
+
                     {index < stageHistory.length - 1 && (
                       <View style={styles.timelineConnector} />
                     )}
@@ -271,12 +274,12 @@ const ProductVerificationScreen: React.FC = () => {
           <Animated.View entering={FadeInDown.delay(400).duration(500)}>
             <View style={styles.farmerCard}>
               <Text style={styles.farmerTitle}>Produced By</Text>
-              
+
               <View style={styles.farmerDetails}>
                 <View style={styles.farmerIconContainer}>
                   <Ionicons name="person" size={40} color={theme.colors.primary} />
                 </View>
-                
+
                 <View style={styles.farmerInfo}>
                   <Text style={styles.farmerName}>Verified Farmer</Text>
                   <Text style={styles.farmerAddress}>
@@ -378,6 +381,18 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  certificationLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  certificationLinkText: {
+    color: theme.colors.primary,
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 6,
+    textDecorationLine: 'underline',
   },
   loadingContainer: {
     alignItems: 'center',

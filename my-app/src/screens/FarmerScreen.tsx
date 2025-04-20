@@ -13,16 +13,14 @@ import {
   Modal,
   KeyboardAvoidingView,
   FlatList,
-  Image,
-  Pressable,
   SafeAreaView,
   RefreshControl
 } from 'react-native';
+// Using a custom date picker implementation instead of @react-native-community/datetimepicker
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5, MaterialIcons, FontAwesome } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { AgriTradeContext } from '../services/AgriTrade';
 import {
   registerUser,
@@ -33,9 +31,11 @@ import {
   getTraderDetails,
   removeCrop
 } from '../utils/ApiFeatures';
-import { ethers } from 'ethers';
 import theme from '../theme/theme';
+import { VerificationStatus, ExtendedUserData } from '../types/AadhaarTypes';
+import { verifyAadhaar, validateAadhaarFormat } from '../services/aadhaarService';
 import BatchManagement from '../components/BatchManagement';
+import CropBookingSystem from '../components/CropBookingSystem';
 
 interface FormData {
   name: string;
@@ -47,12 +47,7 @@ interface FormData {
   comments: string;
 }
 
-interface UserData {
-  isRegistered: boolean;
-  isFarmer: boolean;
-  name: string;
-  phone: string;
-}
+// Using ExtendedUserData from AadhaarTypes.ts instead of the basic UserData
 
 interface Crop {
   id: number;
@@ -95,21 +90,35 @@ const FarmerScreen = () => {
     comments: '',
   });
 
+  // Aadhaar form state
+  const [aadhaarFormData, setAadhaarFormData] = useState({
+    aadhaarNumber: '',
+    dateOfBirth: new Date(),
+    day: new Date().getDate().toString(),
+    month: (new Date().getMonth() + 1).toString(),
+    year: new Date().getFullYear().toString()
+  });
+
   // App state
   const [crops, setCrops] = useState<Crop[]>([]);
   const [localError, setLocalError] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
   const [refreshing, setRefreshing] = useState<boolean>(false);
-  const [selectedCrop, setSelectedCrop] = useState<Crop | null>(null);
   const [interests, setInterests] = useState<Record<number, TraderDetails[]>>({});
-  const [userData, setUserData] = useState<UserData>({
+  const [userData, setUserData] = useState<ExtendedUserData>({
     isRegistered: false,
     isFarmer: false,
     name: '',
-    phone: ''
+    phone: '',
+    aadhaarVerified: false,
+    verificationStatus: VerificationStatus.UNVERIFIED
   });
+  const [showBookingSystem, setShowBookingSystem] = useState<boolean>(false);
   const [showRegisterModal, setShowRegisterModal] = useState<boolean>(false);
   const [showPostCropModal, setShowPostCropModal] = useState<boolean>(false);
+  const [showAadhaarModal, setShowAadhaarModal] = useState<boolean>(false);
+  const [showBatchManagement, setShowBatchManagement] = useState<boolean>(false);
+  const [selectedCrop, setSelectedCrop] = useState<Crop | null>(null);
 
   // Helper function to get account address in shortened format
   const getAccountAddress = (): string | null => {
@@ -131,7 +140,9 @@ const FarmerScreen = () => {
           isRegistered: result.isRegistered,
           isFarmer: result.isFarmer,
           name: result.name || '',
-          phone: result.phone || ''
+          phone: result.phone || '',
+          aadhaarVerified: false, // We'll assume Aadhaar is not verified initially
+          verificationStatus: VerificationStatus.UNVERIFIED
         });
 
         if (result.isRegistered && !result.isFarmer) {
@@ -215,7 +226,9 @@ const FarmerScreen = () => {
         isRegistered: true,
         isFarmer: true,
         name: formData.name,
-        phone: formData.phone
+        phone: formData.phone,
+        aadhaarVerified: false,
+        verificationStatus: VerificationStatus.UNVERIFIED
       });
 
       await fetchUserCrops();
@@ -243,18 +256,72 @@ const FarmerScreen = () => {
       });
 
       await fetchUserCrops();
-      Alert.alert("Success", "Crop posted successfully!");
-      setShowPostCropModal(false);
 
-      // Reset form data
-      setFormData({
-        ...formData,
-        cropName: '',
-        location: '',
-        quantity: 0,
-        expectedPrice: 0,
-        comments: ''
-      });
+      // Get the newly created crop
+      const crops = await fetchCrops(contract, true);
+      const newCrop = crops.find(crop =>
+        crop.name === formData.cropName &&
+        crop.location === formData.location &&
+        parseInt(crop.quantity.toString()) === formData.quantity
+      );
+
+      if (newCrop) {
+        setSelectedCrop(newCrop);
+        setShowPostCropModal(false);
+
+        // Ask user if they want to create a batch for this crop
+        Alert.alert(
+          "Crop Posted Successfully",
+          "Would you like to create a batch for this crop and generate a QR code?",
+          [
+            {
+              text: "Not Now",
+              style: "cancel",
+              onPress: () => {
+                // Reset form data
+                setFormData({
+                  ...formData,
+                  cropName: '',
+                  location: '',
+                  quantity: 0,
+                  expectedPrice: 0,
+                  comments: ''
+                });
+              }
+            },
+            {
+              text: "Create Batch",
+              onPress: () => {
+                // Reset form data
+                setFormData({
+                  ...formData,
+                  cropName: '',
+                  location: '',
+                  quantity: 0,
+                  expectedPrice: 0,
+                  comments: ''
+                });
+
+                // Show batch management for this crop
+                setShowBatchManagement(true);
+              }
+            }
+          ]
+        );
+      } else {
+        Alert.alert("Success", "Crop posted successfully!");
+        setShowPostCropModal(false);
+
+        // Reset form data
+        setFormData({
+          ...formData,
+          cropName: '',
+          location: '',
+          quantity: 0,
+          expectedPrice: 0,
+          comments: ''
+        });
+      }
     } catch (error: any) {
       console.error("Error posting crop:", error);
       setLocalError(error.reason || error.message || "Failed to post crop");
@@ -336,6 +403,30 @@ const FarmerScreen = () => {
           )}
         </View>
 
+        <View style={styles.cropActions}>
+          <TouchableOpacity
+            style={styles.cropActionButton}
+            onPress={() => {
+              setSelectedCrop(crop);
+              setShowBatchManagement(true);
+            }}
+          >
+            <Ionicons name="qr-code-outline" size={16} color="white" />
+            <Text style={styles.cropActionButtonText}>Manage Batches & QR Codes</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.cropActionButton, { backgroundColor: theme.colors.success }]}
+            onPress={() => {
+              setSelectedCrop(crop);
+              setShowBookingSystem(true);
+            }}
+          >
+            <Ionicons name="calendar-outline" size={16} color="white" />
+            <Text style={styles.cropActionButtonText}>Manage Bookings</Text>
+          </TouchableOpacity>
+        </View>
+
         {interests[crop.id]?.length > 0 && (
           <View style={styles.interestedTraders}>
             <View style={styles.interestedHeader}>
@@ -408,6 +499,9 @@ const FarmerScreen = () => {
     content: {
       flex: 1,
       paddingHorizontal: 16,
+    },
+    contentContainer: {
+      paddingBottom: 40,
     },
     card: {
       backgroundColor: '#fff',
@@ -670,6 +764,124 @@ const FarmerScreen = () => {
     closeButton: {
       padding: 8,
     },
+    aadhaarStatusContainer: {
+      marginTop: 12,
+      alignItems: 'center',
+    },
+    verifiedBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.colors.success,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 20,
+    },
+    verifiedText: {
+      color: '#fff',
+      marginLeft: 6,
+      fontWeight: 'bold',
+    },
+    verifyButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: 'rgba(0,128,0,0.1)',
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 20,
+    },
+    verifyText: {
+      color: theme.colors.primary,
+      marginLeft: 6,
+      fontWeight: 'bold',
+    },
+    aadhaarInfoContainer: {
+      alignItems: 'center',
+      marginBottom: 20,
+    },
+    aadhaarIconContainer: {
+      backgroundColor: 'rgba(0,128,0,0.1)',
+      padding: 16,
+      borderRadius: 50,
+      marginBottom: 12,
+    },
+    aadhaarInfoText: {
+      textAlign: 'center',
+      color: theme.colors.textSecondary,
+      lineHeight: 20,
+    },
+    dateInputContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-start',
+    },
+    dateInput: {
+      borderWidth: 1,
+      borderColor: '#ddd',
+      borderRadius: 8,
+      padding: 12,
+      width: 50,
+      textAlign: 'center',
+      fontSize: 16,
+      backgroundColor: '#f9f9f9',
+    },
+    dateInputSeparator: {
+      fontSize: 18,
+      marginHorizontal: 5,
+      color: theme.colors.textSecondary,
+    },
+    aadhaarDetailsContainer: {
+      backgroundColor: '#f8f9fa',
+      borderRadius: 12,
+      padding: 16,
+      marginBottom: 16,
+    },
+    aadhaarDetailHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 16,
+    },
+    aadhaarDetailTitle: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.colors.text,
+      marginLeft: 8,
+    },
+    aadhaarDetailRow: {
+      marginBottom: 12,
+    },
+    aadhaarDetailLabel: {
+      fontSize: 14,
+      color: theme.colors.textSecondary,
+      marginBottom: 4,
+    },
+    aadhaarDetailValue: {
+      fontSize: 16,
+      color: theme.colors.text,
+      fontWeight: '500',
+    },
+    cropActions: {
+      marginTop: 12,
+      marginBottom: 12,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+    cropActionButton: {
+      backgroundColor: theme.colors.primary,
+      borderRadius: 8,
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flex: 1,
+      marginHorizontal: 4,
+    },
+    cropActionButtonText: {
+      color: 'white',
+      marginLeft: 8,
+      fontWeight: '600',
+      fontSize: 14,
+    },
   });
 
   if (loading || contractLoading) return (
@@ -697,6 +909,77 @@ const FarmerScreen = () => {
       </SafeAreaView>
     );
   }
+
+  // Handle Aadhaar verification
+  const handleAadhaarVerification = async () => {
+    if (!validateAadhaarFormat(aadhaarFormData.aadhaarNumber)) {
+      setLocalError('Please enter a valid 12-digit Aadhaar number');
+      return;
+    }
+
+    // Validate and update date of birth
+    if (!updateDateOfBirth()) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setLocalError('');
+
+      // Format date as YYYY-MM-DD
+      const dob = aadhaarFormData.dateOfBirth.toISOString().split('T')[0];
+
+      const result = await verifyAadhaar(
+        aadhaarFormData.aadhaarNumber,
+        userData.name,
+        dob
+      );
+
+      if (result.success && result.data) {
+        setUserData({
+          ...userData,
+          aadhaarVerified: true,
+          verificationStatus: VerificationStatus.VERIFIED,
+          aadhaarData: result.data
+        });
+        Alert.alert('Success', 'Aadhaar verification successful!');
+        setShowAadhaarModal(false);
+      } else {
+        setLocalError(result.message);
+      }
+    } catch (error: any) {
+      console.error('Aadhaar verification failed:', error);
+      setLocalError(error.message || 'Aadhaar verification failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle date change
+  const updateDateOfBirth = () => {
+    try {
+      const day = parseInt(aadhaarFormData.day);
+      const month = parseInt(aadhaarFormData.month) - 1; // JavaScript months are 0-indexed
+      const year = parseInt(aadhaarFormData.year);
+
+      // Validate date values
+      if (isNaN(day) || isNaN(month) || isNaN(year) ||
+          day < 1 || day > 31 || month < 0 || month > 11 || year < 1900 || year > new Date().getFullYear()) {
+        setLocalError('Please enter a valid date of birth');
+        return false;
+      }
+
+      const date = new Date(year, month, day);
+      setAadhaarFormData({
+        ...aadhaarFormData,
+        dateOfBirth: date
+      });
+      return true;
+    } catch (error) {
+      setLocalError('Invalid date format');
+      return false;
+    }
+  };
 
   // Register modal
   const renderRegisterModal = () => (
@@ -762,6 +1045,164 @@ const FarmerScreen = () => {
               </>
             )}
           </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  // Render Aadhaar details when verified
+  const renderAadhaarDetails = () => {
+    if (!userData.aadhaarVerified || !userData.aadhaarData) return null;
+
+    const { aadhaarData } = userData;
+
+    return (
+      <View style={styles.aadhaarDetailsContainer}>
+        <View style={styles.aadhaarDetailHeader}>
+          <Ionicons name="card" size={20} color={theme.colors.primary} />
+          <Text style={styles.aadhaarDetailTitle}>Verified Aadhaar Details</Text>
+        </View>
+
+        <View style={styles.aadhaarDetailRow}>
+          <Text style={styles.aadhaarDetailLabel}>Aadhaar Number:</Text>
+          <Text style={styles.aadhaarDetailValue}>
+            {aadhaarData.aadhaarNumber.replace(/\d{4}(?=\d{4})/g, '$& ')}
+          </Text>
+        </View>
+
+        <View style={styles.aadhaarDetailRow}>
+          <Text style={styles.aadhaarDetailLabel}>Name:</Text>
+          <Text style={styles.aadhaarDetailValue}>{aadhaarData.name}</Text>
+        </View>
+
+        <View style={styles.aadhaarDetailRow}>
+          <Text style={styles.aadhaarDetailLabel}>Date of Birth:</Text>
+          <Text style={styles.aadhaarDetailValue}>
+            {new Date(aadhaarData.dateOfBirth).toLocaleDateString()}
+          </Text>
+        </View>
+
+        <View style={styles.aadhaarDetailRow}>
+          <Text style={styles.aadhaarDetailLabel}>Gender:</Text>
+          <Text style={styles.aadhaarDetailValue}>{aadhaarData.gender}</Text>
+        </View>
+
+        <View style={styles.aadhaarDetailRow}>
+          <Text style={styles.aadhaarDetailLabel}>Address:</Text>
+          <Text style={styles.aadhaarDetailValue}>{aadhaarData.address}</Text>
+        </View>
+      </View>
+    );
+  };
+
+  // Aadhaar verification modal
+  const renderAadhaarModal = () => (
+    <Modal
+      visible={showAadhaarModal}
+      animationType="slide"
+      transparent={true}
+      onRequestClose={() => setShowAadhaarModal(false)}
+    >
+      <View style={styles.modalContainer}>
+        <View style={styles.modalContent}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>
+              {userData.aadhaarVerified ? 'Aadhaar Details' : 'Verify Aadhaar'}
+            </Text>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() => setShowAadhaarModal(false)}
+            >
+              <Ionicons name="close" size={24} color={theme.colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          {userData.aadhaarVerified && userData.aadhaarData ? (
+            // Show Aadhaar details if verified
+            renderAadhaarDetails()
+          ) : (
+            // Show verification form if not verified
+            <>
+              <View style={styles.aadhaarInfoContainer}>
+                <View style={styles.aadhaarIconContainer}>
+                  <Ionicons name="card" size={40} color={theme.colors.primary} />
+                </View>
+                <Text style={styles.aadhaarInfoText}>
+                  Verify your identity with Aadhaar to access additional benefits and build trust with traders.
+                </Text>
+              </View>
+
+              <View style={styles.formGroup}>
+                <Text style={styles.label}>Aadhaar Number</Text>
+                <TextInput
+                  style={styles.input}
+                  value={aadhaarFormData.aadhaarNumber}
+                  onChangeText={(text) => setAadhaarFormData({ ...aadhaarFormData, aadhaarNumber: text })}
+                  placeholder="Enter 12-digit Aadhaar number"
+                  placeholderTextColor="#999"
+                  keyboardType="number-pad"
+                  maxLength={12}
+                />
+              </View>
+
+              <View style={styles.formGroup}>
+                <Text style={styles.label}>Date of Birth</Text>
+                <View style={styles.dateInputContainer}>
+                  <TextInput
+                    style={styles.dateInput}
+                    value={aadhaarFormData.day}
+                    onChangeText={(text) => setAadhaarFormData({ ...aadhaarFormData, day: text })}
+                    placeholder="DD"
+                    placeholderTextColor="#999"
+                    keyboardType="number-pad"
+                    maxLength={2}
+                  />
+                  <Text style={styles.dateInputSeparator}>/</Text>
+                  <TextInput
+                    style={styles.dateInput}
+                    value={aadhaarFormData.month}
+                    onChangeText={(text) => setAadhaarFormData({ ...aadhaarFormData, month: text })}
+                    placeholder="MM"
+                    placeholderTextColor="#999"
+                    keyboardType="number-pad"
+                    maxLength={2}
+                  />
+                  <Text style={styles.dateInputSeparator}>/</Text>
+                  <TextInput
+                    style={[styles.dateInput, { width: 60 }]}
+                    value={aadhaarFormData.year}
+                    onChangeText={(text) => setAadhaarFormData({ ...aadhaarFormData, year: text })}
+                    placeholder="YYYY"
+                    placeholderTextColor="#999"
+                    keyboardType="number-pad"
+                    maxLength={4}
+                  />
+                </View>
+              </View>
+
+              {localError ? (
+                <Text style={{ color: '#ff4d4d', marginBottom: 16 }}>{localError}</Text>
+              ) : null}
+
+              <TouchableOpacity
+                style={styles.button}
+                onPress={handleAadhaarVerification}
+                disabled={loading}
+              >
+                {loading ? (
+                  <>
+                    <ActivityIndicator size="small" color="#fff" />
+                    <Text style={styles.buttonText}>Verifying...</Text>
+                  </>
+                ) : (
+                  <>
+                    <Ionicons name="shield-checkmark" size={20} color="#fff" />
+                    <Text style={styles.buttonText}>Verify Aadhaar</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </>
+          )}
         </View>
       </View>
     </Modal>
@@ -882,6 +1323,65 @@ const FarmerScreen = () => {
       {/* Modals */}
       {renderRegisterModal()}
       {renderPostCropModal()}
+      {renderAadhaarModal()}
+
+      {/* Batch Management Modal */}
+      <Modal
+        visible={showBatchManagement}
+        animationType="slide"
+        transparent={false}
+        onRequestClose={() => setShowBatchManagement(false)}
+      >
+        <SafeAreaView style={{ flex: 1 }}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Batch Management</Text>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() => setShowBatchManagement(false)}
+            >
+              <Ionicons name="close" size={24} color={theme.colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          {selectedCrop && contract && (
+            <BatchManagement
+              contract={contract}
+              cropId={selectedCrop.id}
+              cropName={selectedCrop.name}
+              farmerAddress={account ? account.toString() : ''}
+            />
+          )}
+        </SafeAreaView>
+      </Modal>
+
+      {/* Booking System Modal */}
+      <Modal
+        visible={showBookingSystem}
+        animationType="slide"
+        transparent={false}
+        onRequestClose={() => setShowBookingSystem(false)}
+      >
+        <SafeAreaView style={{ flex: 1 }}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>Crop Booking System</Text>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() => setShowBookingSystem(false)}
+            >
+              <Ionicons name="close" size={24} color={theme.colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          {selectedCrop && contract && (
+            <CropBookingSystem
+              contract={contract}
+              cropId={selectedCrop.id}
+              cropName={selectedCrop.name}
+              farmerAddress={account ? account.toString() : ''}
+            />
+          )}
+        </SafeAreaView>
+      </Modal>
 
       {/* Header */}
       <View style={styles.header}>
@@ -900,6 +1400,7 @@ const FarmerScreen = () => {
 
       <ScrollView
         style={styles.content}
+        contentContainerStyle={styles.contentContainer}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
@@ -948,6 +1449,27 @@ const FarmerScreen = () => {
                     <Text style={styles.phoneText}>{userData.phone}</Text>
                   </View>
                 )}
+
+                {/* Aadhaar Verification Status */}
+                <View style={styles.aadhaarStatusContainer}>
+                  {userData.aadhaarVerified ? (
+                    <TouchableOpacity
+                      style={styles.verifiedBadge}
+                      onPress={() => setShowAadhaarModal(true)}
+                    >
+                      <Ionicons name="shield-checkmark" size={16} color="#fff" />
+                      <Text style={styles.verifiedText}>Aadhaar Verified</Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <TouchableOpacity
+                      style={styles.verifyButton}
+                      onPress={() => setShowAadhaarModal(true)}
+                    >
+                      <Ionicons name="shield" size={16} color={theme.colors.primary} />
+                      <Text style={styles.verifyText}>Verify Aadhaar</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
 
               <TouchableOpacity

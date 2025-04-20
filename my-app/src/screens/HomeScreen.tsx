@@ -3,19 +3,16 @@ import {
   View,
   Text,
   StyleSheet,
-  FlatList,
   Dimensions,
   Platform,
   TouchableOpacity,
   ScrollView,
   StatusBar,
   RefreshControl,
-  Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, { FadeIn, FadeInUp, FadeInDown, FadeInRight } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
 import { Ionicons } from '@expo/vector-icons';
-import FeatureCard from '../components/FeatureCard';
 import VoiceSearchBar from '../components/VoiceSearchBar';
 import { Feature } from '../types';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -32,6 +29,7 @@ type RootStackParamList = {
   Marketplace: undefined;
   GovernmentInitiatives: undefined;
   Settings: undefined;
+  MarketPriceAnalysis: undefined;
 };
 
 type HomeScreenNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>;
@@ -41,8 +39,6 @@ interface Props {
 }
 
 const { width } = Dimensions.get('window');
-const isWeb = Platform.OS === 'web';
-const numColumns = width > 768 ? 3 : 2;
 
 // Weather data interface
 interface WeatherData {
@@ -122,6 +118,14 @@ const features: EnhancedFeature[] = [
     icon: 'document-text-outline',
     color: theme.colors.tertiary
   },
+  {
+    id: '9',
+    title: 'Market Price Analysis',
+    description: 'AI-powered crop price predictions',
+    screen: 'MarketPriceAnalysis',
+    icon: 'trending-up-outline',
+    color: '#FF5722'
+  },
 ];
 
 const HomeScreen: React.FC<Props> = ({ navigation }) => {
@@ -132,7 +136,8 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
     icon: 'sunny-outline',
   });
   const [greeting, setGreeting] = useState('Good morning');
-  const [userName, setUserName] = useState('Farmer');
+  // Using a static userName for now, can be updated with user profile data later
+  const [userName] = useState('Farmer');
 
   // Tips for farmers
   const tips = [
@@ -225,6 +230,8 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
       <LinearGradient
         colors={[theme.colors.primary, theme.colors.primaryDark]}
         style={styles.header}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
       >
         <Animated.View entering={FadeInDown.duration(500)} style={styles.headerContent}>
           <View>
@@ -251,6 +258,10 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />
         }
       >
+        {/* Voice Search Bar */}
+        <Animated.View entering={FadeInDown.delay(100).duration(500)} style={styles.searchBar}>
+          <VoiceSearchBar placeholder="Search for features or information..." />
+        </Animated.View>
         {/* Daily Tip */}
         <Animated.View entering={FadeInDown.delay(200).duration(500)}>
           <LinearGradient
@@ -297,6 +308,14 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
 
             <TouchableOpacity
               style={styles.quickActionButton}
+              onPress={() => navigation.navigate('MarketPriceAnalysis')}
+            >
+              <Ionicons name="trending-up-outline" size={24} color="#FF5722" />
+              <Text style={styles.quickActionText}>Prices</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.quickActionButton}
               onPress={() => navigation.navigate('Chatbot')}
             >
               <Ionicons name="chatbubble-outline" size={24} color={theme.colors.primary} />
@@ -324,11 +343,43 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
         {/* Recent Activity */}
         <Animated.View entering={FadeInDown.delay(600).duration(500)}>
           <Text style={styles.sectionTitle}>Recent Activity</Text>
-          <View style={styles.activityCard}>
-            <Text style={styles.emptyStateText}>No recent activities</Text>
+          <LinearGradient
+            colors={[theme.colors.primaryLight, theme.colors.primary]}
+            style={styles.activityCard}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+          >
+            <Ionicons name="time-outline" size={32} color="white" style={styles.activityIcon} />
+            <Text style={styles.activityTitle}>Track Your Progress</Text>
+            <Text style={styles.activityDescription}>Your recent activities will appear here</Text>
             <TouchableOpacity style={styles.startButton}>
               <Text style={styles.startButtonText}>Start an Activity</Text>
             </TouchableOpacity>
+          </LinearGradient>
+        </Animated.View>
+
+        {/* Recommended for You */}
+        <Animated.View entering={FadeInDown.delay(700).duration(500)}>
+          <Text style={styles.sectionTitle}>Recommended for You</Text>
+          <View style={styles.recommendationCard}>
+            <LinearGradient
+              colors={[theme.colors.info, theme.colors.infoLight]}
+              style={styles.recommendationGradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+            >
+              <Ionicons name="trending-up-outline" size={32} color="white" />
+              <View style={styles.recommendationContent}>
+                <Text style={styles.recommendationTitle}>Market Price Analysis</Text>
+                <Text style={styles.recommendationDescription}>Check AI-powered price predictions for your crops</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.recommendationButton}
+                onPress={() => navigation.navigate('MarketPriceAnalysis')}
+              >
+                <Text style={styles.recommendationButtonText}>View</Text>
+              </TouchableOpacity>
+            </LinearGradient>
           </View>
         </Animated.View>
       </ScrollView>
@@ -336,6 +387,7 @@ const HomeScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
+// Calculate card width for the feature grid
 const cardWidth = (width - 48) / 2;
 
 const styles = StyleSheet.create({
@@ -462,6 +514,7 @@ const styles = StyleSheet.create({
   },
   quickActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     marginBottom: 20,
   },
@@ -470,7 +523,8 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.lg,
     padding: 10,
     alignItems: 'center',
-    width: '18%',
+    width: '22%',
+    marginBottom: 10,
     ...theme.shadows.sm,
   },
   quickActionText: {
@@ -479,12 +533,26 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   activityCard: {
-    backgroundColor: theme.colors.card,
     borderRadius: theme.borderRadius.lg,
-    padding: 20,
+    padding: 24,
     alignItems: 'center',
     marginBottom: 20,
-    ...theme.shadows.sm,
+    ...theme.shadows.md,
+  },
+  activityIcon: {
+    marginBottom: 12,
+  },
+  activityTitle: {
+    fontSize: theme.typography.fontSizes.xl,
+    fontWeight: '700',
+    color: 'white',
+    marginBottom: 8,
+  },
+  activityDescription: {
+    fontSize: theme.typography.fontSizes.md,
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginBottom: 20,
+    textAlign: 'center',
   },
   emptyStateText: {
     fontSize: theme.typography.fontSizes.md,
@@ -492,19 +560,59 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   startButton: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     borderRadius: theme.borderRadius.full,
     paddingVertical: 10,
     paddingHorizontal: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
   },
   startButtonText: {
     fontSize: theme.typography.fontSizes.sm,
     fontWeight: '600',
-    color: theme.colors.card,
+    color: 'white',
   },
   searchBar: {
     marginBottom: 20,
     width: '100%',
+  },
+  recommendationCard: {
+    marginBottom: 20,
+    borderRadius: theme.borderRadius.lg,
+    overflow: 'hidden',
+    ...theme.shadows.md,
+  },
+  recommendationGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+  },
+  recommendationContent: {
+    flex: 1,
+    marginLeft: 16,
+  },
+  recommendationTitle: {
+    fontSize: theme.typography.fontSizes.lg,
+    fontWeight: '700',
+    color: 'white',
+    marginBottom: 4,
+  },
+  recommendationDescription: {
+    fontSize: theme.typography.fontSizes.sm,
+    color: 'rgba(255, 255, 255, 0.8)',
+  },
+  recommendationButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: theme.borderRadius.full,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+  },
+  recommendationButtonText: {
+    color: 'white',
+    fontSize: theme.typography.fontSizes.sm,
+    fontWeight: '600',
   },
 });
 

@@ -31,10 +31,10 @@ const SettingsScreen: React.FC = () => {
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>App Settings</Text>
-        
+
         <View style={styles.settingItem}>
           <View style={styles.settingInfo}>
             <Ionicons name="notifications-outline" size={24} color={theme.colors.primary} />
@@ -47,7 +47,7 @@ const SettingsScreen: React.FC = () => {
             thumbColor={notifications ? theme.colors.primary : '#f4f3f4'}
           />
         </View>
-        
+
         <View style={styles.settingItem}>
           <View style={styles.settingInfo}>
             <Ionicons name="moon-outline" size={24} color={theme.colors.primary} />
@@ -60,7 +60,7 @@ const SettingsScreen: React.FC = () => {
             thumbColor={darkMode ? theme.colors.primary : '#f4f3f4'}
           />
         </View>
-        
+
         <View style={styles.settingItem}>
           <View style={styles.settingInfo}>
             <Ionicons name="location-outline" size={24} color={theme.colors.primary} />
@@ -73,7 +73,7 @@ const SettingsScreen: React.FC = () => {
             thumbColor={locationServices ? theme.colors.primary : '#f4f3f4'}
           />
         </View>
-        
+
         <View style={styles.settingItem}>
           <View style={styles.settingInfo}>
             <Ionicons name="sync-outline" size={24} color={theme.colors.primary} />
@@ -87,10 +87,10 @@ const SettingsScreen: React.FC = () => {
           />
         </View>
       </View>
-      
+
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Account</Text>
-        
+
         <TouchableOpacity style={styles.actionItem}>
           <View style={styles.settingInfo}>
             <Ionicons name="person-outline" size={24} color={theme.colors.primary} />
@@ -98,7 +98,7 @@ const SettingsScreen: React.FC = () => {
           </View>
           <Ionicons name="chevron-forward" size={20} color={theme.colors.textLight} />
         </TouchableOpacity>
-        
+
         <TouchableOpacity style={styles.actionItem}>
           <View style={styles.settingInfo}>
             <Ionicons name="lock-closed-outline" size={24} color={theme.colors.primary} />
@@ -106,7 +106,7 @@ const SettingsScreen: React.FC = () => {
           </View>
           <Ionicons name="chevron-forward" size={20} color={theme.colors.textLight} />
         </TouchableOpacity>
-        
+
         <TouchableOpacity style={styles.actionItem}>
           <View style={styles.settingInfo}>
             <Ionicons name="language-outline" size={24} color={theme.colors.primary} />
@@ -118,10 +118,10 @@ const SettingsScreen: React.FC = () => {
           </View>
         </TouchableOpacity>
       </View>
-      
+
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Support</Text>
-        
+
         <TouchableOpacity style={styles.actionItem}>
           <View style={styles.settingInfo}>
             <Ionicons name="help-circle-outline" size={24} color={theme.colors.primary} />
@@ -129,7 +129,7 @@ const SettingsScreen: React.FC = () => {
           </View>
           <Ionicons name="chevron-forward" size={20} color={theme.colors.textLight} />
         </TouchableOpacity>
-        
+
         <TouchableOpacity style={styles.actionItem}>
           <View style={styles.settingInfo}>
             <Ionicons name="document-text-outline" size={24} color={theme.colors.primary} />
@@ -137,7 +137,7 @@ const SettingsScreen: React.FC = () => {
           </View>
           <Ionicons name="chevron-forward" size={20} color={theme.colors.textLight} />
         </TouchableOpacity>
-        
+
         <TouchableOpacity style={styles.actionItem}>
           <View style={styles.settingInfo}>
             <Ionicons name="shield-outline" size={24} color={theme.colors.primary} />
@@ -146,12 +146,12 @@ const SettingsScreen: React.FC = () => {
           <Ionicons name="chevron-forward" size={20} color={theme.colors.textLight} />
         </TouchableOpacity>
       </View>
-      
+
       <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
         <Ionicons name="log-out-outline" size={24} color="white" style={styles.logoutIcon} />
         <Text style={styles.logoutText}>Logout</Text>
       </TouchableOpacity>
-      
+
       <View style={styles.versionContainer}>
         <Text style={styles.versionText}>Version 1.0.0</Text>
       </View>
@@ -163,6 +163,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f5f5f5',
+  },
+  contentContainer: {
+    paddingBottom: 40,
   },
   section: {
     backgroundColor: 'white',

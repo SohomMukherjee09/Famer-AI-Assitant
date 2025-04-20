@@ -17,6 +17,51 @@ export interface Initiative {
   isSaved?: boolean;
 }
 
+// Types for farmer bank account details
+export interface BankAccountDetails {
+  id?: string;
+  accountHolderName: string;
+  accountNumber: string;
+  bankName: string;
+  ifscCode: string;
+  branch: string;
+  accountType: 'Savings' | 'Current' | 'Other';
+  kycVerified: boolean;
+  aadhaarLinked: boolean;
+  panNumber?: string;
+  mobileNumber: string;
+}
+
+// Types for loan details
+export interface LoanDetails {
+  id: string;
+  loanType: 'Crop Loan' | 'Equipment Loan' | 'Land Development' | 'Farm Mechanization' | 'Other';
+  loanAmount: number;
+  interestRate: number;
+  startDate: string;
+  endDate: string;
+  status: 'Applied' | 'Approved' | 'Disbursed' | 'Rejected' | 'Closed';
+  bankName: string;
+  subsidyAmount?: number;
+  subsidyStatus?: 'Applied' | 'Approved' | 'Disbursed' | 'Rejected';
+  emiAmount?: number;
+  remainingAmount?: number;
+  description?: string;
+}
+
+// Types for subsidy details
+export interface SubsidyDetails {
+  id: string;
+  subsidyName: string;
+  amount: number;
+  status: 'Applied' | 'Processing' | 'Approved' | 'Disbursed' | 'Rejected';
+  applicationDate: string;
+  approvalDate?: string;
+  disbursementDate?: string;
+  relatedScheme?: string;
+  description?: string;
+}
+
 // Base URL for the API
 const API_BASE_URL = 'https://api.data.gov.in/resource';
 // Alternative base URL for direct resource access
@@ -472,5 +517,232 @@ export const fetchUserPreferences = async (): Promise<string[]> => {
   } catch (error) {
     console.error('Error fetching user preferences:', error);
     return [];
+  }
+};
+
+// Mock bank account details for demo purposes
+const mockBankAccount: BankAccountDetails = {
+  id: '1',
+  accountHolderName: 'Rajesh Kumar',
+  accountNumber: '1234567890',
+  bankName: 'State Bank of India',
+  ifscCode: 'SBIN0001234',
+  branch: 'Agri Branch, Delhi',
+  accountType: 'Savings',
+  kycVerified: true,
+  aadhaarLinked: true,
+  panNumber: 'ABCDE1234F',
+  mobileNumber: '9876543210'
+};
+
+// Mock loan details for demo purposes
+const mockLoans: LoanDetails[] = [
+  {
+    id: '1',
+    loanType: 'Crop Loan',
+    loanAmount: 50000,
+    interestRate: 7.5,
+    startDate: '2023-06-15',
+    endDate: '2024-06-14',
+    status: 'Disbursed',
+    bankName: 'State Bank of India',
+    subsidyAmount: 12500,
+    subsidyStatus: 'Approved',
+    emiAmount: 4375,
+    remainingAmount: 35000,
+    description: 'Kharif season crop loan for paddy cultivation'
+  },
+  {
+    id: '2',
+    loanType: 'Equipment Loan',
+    loanAmount: 120000,
+    interestRate: 8.5,
+    startDate: '2022-11-10',
+    endDate: '2025-11-09',
+    status: 'Disbursed',
+    bankName: 'Punjab National Bank',
+    subsidyAmount: 30000,
+    subsidyStatus: 'Disbursed',
+    emiAmount: 3850,
+    remainingAmount: 85000,
+    description: 'Loan for purchasing tractor and related equipment'
+  },
+  {
+    id: '3',
+    loanType: 'Land Development',
+    loanAmount: 75000,
+    interestRate: 8.0,
+    startDate: '2023-02-20',
+    endDate: '2025-02-19',
+    status: 'Approved',
+    bankName: 'Bank of Baroda',
+    subsidyAmount: 18750,
+    subsidyStatus: 'Applied',
+    emiAmount: 3400,
+    remainingAmount: 75000,
+    description: 'Loan for land leveling and irrigation system installation'
+  }
+];
+
+// Mock subsidy details for demo purposes
+const mockSubsidies: SubsidyDetails[] = [
+  {
+    id: '1',
+    subsidyName: 'PM-KISAN Installment',
+    amount: 2000,
+    status: 'Disbursed',
+    applicationDate: '2023-04-01',
+    approvalDate: '2023-04-15',
+    disbursementDate: '2023-04-20',
+    relatedScheme: 'PM-KISAN Scheme',
+    description: '1st installment for FY 2023-24'
+  },
+  {
+    id: '2',
+    subsidyName: 'Crop Insurance Premium Subsidy',
+    amount: 3500,
+    status: 'Approved',
+    applicationDate: '2023-05-10',
+    approvalDate: '2023-06-05',
+    relatedScheme: 'Pradhan Mantri Fasal Bima Yojana',
+    description: 'Premium subsidy for Kharif 2023 season'
+  },
+  {
+    id: '3',
+    subsidyName: 'Solar Pump Installation',
+    amount: 25000,
+    status: 'Processing',
+    applicationDate: '2023-07-12',
+    relatedScheme: 'PM-KUSUM',
+    description: 'Subsidy for 5HP solar pump installation'
+  },
+  {
+    id: '4',
+    subsidyName: 'Micro Irrigation Subsidy',
+    amount: 15000,
+    status: 'Applied',
+    applicationDate: '2023-08-05',
+    relatedScheme: 'Pradhan Mantri Krishi Sinchayee Yojana',
+    description: 'Subsidy for drip irrigation system'
+  }
+];
+
+// Function to fetch bank account details
+export const fetchBankAccountDetails = async (): Promise<BankAccountDetails | null> => {
+  try {
+    // In a real app, you would fetch this data from your backend
+    // For now, we'll return mock data
+    return mockBankAccount;
+  } catch (error) {
+    console.error('Error fetching bank account details:', error);
+    return null;
+  }
+};
+
+// Function to save bank account details
+export const saveBankAccountDetails = async (details: BankAccountDetails): Promise<boolean> => {
+  try {
+    // In a real app, you would send this data to your backend
+    console.log('Saving bank account details:', details);
+    return true;
+  } catch (error) {
+    console.error('Error saving bank account details:', error);
+    return false;
+  }
+};
+
+// Function to fetch loan details
+export const fetchLoanDetails = async (): Promise<LoanDetails[]> => {
+  try {
+    // In a real app, you would fetch this data from your backend
+    return mockLoans;
+  } catch (error) {
+    console.error('Error fetching loan details:', error);
+    return [];
+  }
+};
+
+// Function to fetch subsidy details
+export const fetchSubsidyDetails = async (): Promise<SubsidyDetails[]> => {
+  try {
+    // In a real app, you would fetch this data from your backend
+    return mockSubsidies;
+  } catch (error) {
+    console.error('Error fetching subsidy details:', error);
+    return [];
+  }
+};
+
+// Function to check loan eligibility
+export const checkLoanEligibility = async (loanType: string, amount: number): Promise<{
+  eligible: boolean;
+  maxAmount?: number;
+  interestRate?: number;
+  reason?: string;
+  subsidyEligible?: boolean;
+  subsidyAmount?: number;
+}> => {
+  try {
+    // In a real app, this would be a backend call with actual eligibility criteria
+    // For demo purposes, we'll simulate different responses based on loan type and amount
+
+    // Simulate API call delay
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    if (loanType === 'Crop Loan') {
+      if (amount <= 100000) {
+        return {
+          eligible: true,
+          maxAmount: 100000,
+          interestRate: 7.0,
+          subsidyEligible: true,
+          subsidyAmount: amount * 0.25 // 25% subsidy
+        };
+      } else {
+        return {
+          eligible: true,
+          maxAmount: 300000,
+          interestRate: 8.5,
+          subsidyEligible: true,
+          subsidyAmount: 25000 // Fixed subsidy
+        };
+      }
+    } else if (loanType === 'Equipment Loan') {
+      if (amount <= 200000) {
+        return {
+          eligible: true,
+          maxAmount: 200000,
+          interestRate: 8.0,
+          subsidyEligible: true,
+          subsidyAmount: amount * 0.2 // 20% subsidy
+        };
+      } else {
+        return {
+          eligible: amount <= 500000,
+          maxAmount: 500000,
+          interestRate: 9.5,
+          reason: amount > 500000 ? 'Maximum loan amount exceeded' : undefined,
+          subsidyEligible: true,
+          subsidyAmount: 40000 // Fixed subsidy
+        };
+      }
+    } else {
+      // Other loan types
+      const eligible = amount <= 300000;
+      return {
+        eligible,
+        maxAmount: 300000,
+        interestRate: 10.0,
+        reason: !eligible ? 'Maximum loan amount exceeded' : undefined,
+        subsidyEligible: amount <= 150000,
+        subsidyAmount: amount <= 150000 ? amount * 0.15 : 0 // 15% subsidy up to a limit
+      };
+    }
+  } catch (error) {
+    console.error('Error checking loan eligibility:', error);
+    return {
+      eligible: false,
+      reason: 'Error processing eligibility check'
+    };
   }
 };

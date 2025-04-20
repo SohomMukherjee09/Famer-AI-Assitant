@@ -16,6 +16,8 @@ import SettingsScreen from '../screens/SettingsScreen';
 import TraderScreen from '../screens/TraderScreen';
 import FarmerScreen from '../screens/FarmerScreen';
 import ProductVerificationScreen from '../screens/ProductVerificationScreen';
+import ProductCertificationScreen from '../screens/ProductCertificationScreen';
+import MarketPriceAnalysisScreen from '../screens/MarketPriceAnalysisScreen';
 
 // Navigation
 import BottomTabNavigator from './BottomTabNavigator';
@@ -37,15 +39,11 @@ export type RootStackParamList = {
   FarmerScreen: undefined;
   GovernmentInitiatives: undefined;
   ProductVerification: undefined;
+  ProductCertification: undefined;
+  MarketPriceAnalysis: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
-
-// Define a custom type for the Navigator props to avoid the id requirement
-type NavigatorProps = {
-  children: React.ReactNode;
-  initialRouteName?: string;
-};
 
 const Navigation: React.FC = () => {
   return (
@@ -115,6 +113,16 @@ const Navigation: React.FC = () => {
         <Stack.Screen
           name="ProductVerification"
           component={ProductVerificationScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="ProductCertification"
+          component={ProductCertificationScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="MarketPriceAnalysis"
+          component={MarketPriceAnalysisScreen}
           options={{ headerShown: false }}
         />
       </Stack.Navigator>

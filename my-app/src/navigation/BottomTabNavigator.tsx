@@ -6,11 +6,12 @@ import { Platform, StyleSheet, View, Text } from 'react-native';
 // Screens
 import HomeScreen from '../screens/HomeScreen';
 import ProfileScreen from '../screens/ProfileScreen';
-import ChatbotScreen from '../screens/ChatbotScreen';
 import WeatherScreen from '../screens/WeatherScreen';
 import MarketplaceScreen from '../screens/MarketPlace';
 import GovernmentInitiativesScreen from '../screens/GovernmentInitiativesScreen';
-import ProductVerificationScreen from '../screens/ProductVerificationScreen';
+
+// Stack Navigators
+import VerifyStackNavigator from './VerifyStackNavigator';
 
 // Theme
 import theme from '../theme/theme';
@@ -75,7 +76,7 @@ const BottomTabNavigator = () => {
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Weather" component={WeatherScreen} />
       <Tab.Screen name="Market" component={MarketplaceScreen} options={{ headerShown: false }} />
-      <Tab.Screen name="Verify" component={ProductVerificationScreen} options={{ headerShown: false }} />
+      <Tab.Screen name="Verify" component={VerifyStackNavigator} options={{ headerShown: false }} />
       <Tab.Screen name="Government" component={GovernmentInitiativesScreen} options={{ headerShown: false }} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>

@@ -54,3 +54,22 @@
 [ 2025-04-20 03:03:05,175 ] Backend - INFO - Received request: {'text': 'What crops are suitable for sandy soil?', 'userInput': ''}
 [ 2025-04-20 03:03:05,175 ] Backend - INFO - Processing request for user_id: dev-user
 [ 2025-04-20 03:03:05,547 ] Backend - INFO - Detected language: en
+[ 2025-04-20 04:49:59,118 ] Backend - ERROR - Geocoding failed for kolkatra: 400: Could not find location for city: kolkatra
+[ 2025-04-20 13:57:02,027 ] __main__ - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 13:57:02,027 ] __main__ - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 13:57:02,027 ] __main__ - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 13:57:05,250 ] __mp_main__ - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 13:57:05,250 ] __mp_main__ - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 13:57:05,250 ] __mp_main__ - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 13:57:05,654 ] Backend - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 13:57:05,654 ] Backend - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 13:57:05,654 ] Backend - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 17:00:55,551 ] __main__ - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 17:00:55,552 ] __main__ - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 17:00:55,552 ] __main__ - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 17:00:59,393 ] __mp_main__ - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 17:00:59,393 ] __mp_main__ - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 17:00:59,393 ] __mp_main__ - INFO - OPENWEATHER_API_KEY: set
+[ 2025-04-20 17:01:00,248 ] Backend - INFO - DEVELOPMENT_MODE: true
+[ 2025-04-20 17:01:00,249 ] Backend - INFO - GOOGLE_API_KEY: set
+[ 2025-04-20 17:01:00,249 ] Backend - INFO - OPENWEATHER_API_KEY: set

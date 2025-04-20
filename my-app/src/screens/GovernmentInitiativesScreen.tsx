@@ -17,13 +17,17 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
+import { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';
+import { useNavigation } from '@react-navigation/native';
 import theme from '../theme/theme';
 import { fetchGovernmentInitiatives, saveUserPreferences, fetchUserPreferences, Initiative } from '../services/GovernmentService';
+import LoanTracker from '../components/LoanTracker';
+import SubsidyTracker from '../components/SubsidyTracker';
+import LoanEligibilityChecker from '../components/LoanEligibilityChecker';
+import BankAccountForm from '../components/BankAccountForm';
 
-const { width } = Dimensions.get('window');
-
-// Width for layout calculations
-const cardWidth = (width - 48) / 2;
+// Get screen dimensions for responsive layout
+const dimensions = Dimensions.get('window');
 
 // Mock data for government initiatives
 const mockInitiatives: Initiative[] = [
@@ -200,7 +204,11 @@ const statusFilters = [
   { id: 'expired', name: 'Expired' },
 ];
 
-const GovernmentInitiativesScreen: React.FC = () => {
+// Create Tab Navigator
+const Tab = createMaterialTopTabNavigator<any>();
+
+// Initiatives Tab Component
+const InitiativesTab: React.FC = () => {
   const [initiatives, setInitiatives] = useState<Initiative[]>([]);
   const [filteredInitiatives, setFilteredInitiatives] = useState<Initiative[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -301,7 +309,7 @@ const GovernmentInitiativesScreen: React.FC = () => {
     const initiative = initiatives.find(item => item.id === id);
     if (initiative) {
       const isSaved = !initiative.isSaved;
-      let newSavedIds;
+      let newSavedIds: string[];
 
       if (isSaved) {
         // Add to saved list
@@ -609,7 +617,225 @@ const GovernmentInitiativesScreen: React.FC = () => {
   );
 };
 
+// Financial Tab Component
+const FinancialTab: React.FC = () => {
+  const [activeTab, setActiveTab] = useState<'loans' | 'subsidies'>('loans');
+
+  return (
+    <View style={styles.financialTabContainer}>
+      {/* Tab Selector */}
+      <View style={styles.financialTabSelector}>
+        <TouchableOpacity
+          style={[
+            styles.financialTabButton,
+            activeTab === 'loans' && styles.activeFinancialTabButton,
+          ]}
+          onPress={() => setActiveTab('loans')}
+        >
+          <Ionicons
+            name="cash-outline"
+            size={20}
+            color={activeTab === 'loans' ? 'white' : theme.colors.text}
+            style={styles.financialTabIcon}
+          />
+          <Text
+            style={[
+              styles.financialTabText,
+              activeTab === 'loans' && styles.activeFinancialTabText,
+            ]}
+          >
+            Loans
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.financialTabButton,
+            activeTab === 'subsidies' && styles.activeFinancialTabButton,
+          ]}
+          onPress={() => setActiveTab('subsidies')}
+        >
+          <Ionicons
+            name="gift-outline"
+            size={20}
+            color={activeTab === 'subsidies' ? 'white' : theme.colors.text}
+            style={styles.financialTabIcon}
+          />
+          <Text
+            style={[
+              styles.financialTabText,
+              activeTab === 'subsidies' && styles.activeFinancialTabText,
+            ]}
+          >
+            Subsidies
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Tab Content */}
+      <View style={styles.financialTabContent}>
+        {activeTab === 'loans' ? <LoanTracker /> : <SubsidyTracker />}
+      </View>
+    </View>
+  );
+};
+
+// Eligibility Tab Component
+const EligibilityTab: React.FC = () => {
+  return <LoanEligibilityChecker />;
+};
+
+// Main Screen Component
+const GovernmentInitiativesScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" />
+
+      {/* Header */}
+      <LinearGradient
+        colors={[theme.colors.primary, theme.colors.primaryDark]}
+        style={styles.header}
+      >
+        <Animated.View entering={FadeInDown.duration(500)} style={styles.headerContent}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Ionicons name="arrow-back" size={24} color="white" />
+          </TouchableOpacity>
+          <View>
+            <Text style={styles.headerTitle}>Government Initiatives</Text>
+            <Text style={styles.headerSubtitle}>Schemes and financial support</Text>
+          </View>
+        </Animated.View>
+      </LinearGradient>
+
+      {/* Tab Navigator */}
+      <Tab.Navigator
+        screenOptions={{
+          tabBarActiveTintColor: theme.colors.primary,
+          tabBarInactiveTintColor: theme.colors.textSecondary,
+          tabBarStyle: styles.tabBar,
+          tabBarIndicatorStyle: styles.tabIndicator,
+          tabBarLabelStyle: styles.tabLabel,
+          tabBarShowIcon: true,
+        }}
+        // Tab navigator configuration
+      >
+        <Tab.Screen
+          name="Initiatives"
+          component={InitiativesTab}
+          options={{
+            tabBarIcon: ({ color }) => (
+              <Ionicons name="document-text-outline" size={20} color={color} />
+            ),
+          }}
+        />
+        <Tab.Screen
+          name="Financial"
+          component={FinancialTab}
+          options={{
+            tabBarIcon: ({ color }) => (
+              <Ionicons name="cash-outline" size={20} color={color} />
+            ),
+          }}
+        />
+        <Tab.Screen
+          name="Eligibility"
+          component={EligibilityTab}
+          options={{
+            tabBarIcon: ({ color }) => (
+              <Ionicons name="calculator-outline" size={20} color={color} />
+            ),
+          }}
+        />
+        <Tab.Screen
+          name="My Account"
+          component={BankAccountForm}
+          options={{
+            tabBarIcon: ({ color }) => (
+              <Ionicons name="person-outline" size={20} color={color} />
+            ),
+          }}
+        />
+      </Tab.Navigator>
+    </View>
+  );
+};
+
+// Use dimensions for responsive styling
+const { width } = dimensions;
+// Width is used in the styles below
+
 const styles = StyleSheet.create({
+  // Financial Tab Styles
+  financialTabContainer: {
+    flex: 1,
+    backgroundColor: theme.colors.background,
+  },
+  financialTabSelector: {
+    flexDirection: 'row',
+    backgroundColor: 'white',
+    borderRadius: 12,
+    margin: 16,
+    padding: 4,
+    ...theme.shadows.sm,
+  },
+  financialTabButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  activeFinancialTabButton: {
+    backgroundColor: theme.colors.primary,
+  },
+  financialTabIcon: {
+    marginRight: 6,
+  },
+  financialTabText: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  activeFinancialTabText: {
+    color: 'white',
+  },
+  financialTabContent: {
+    flex: 1,
+  },
+  // Tab Navigation Styles
+  tabBar: {
+    backgroundColor: 'white',
+    elevation: 0,
+    shadowOpacity: 0,
+    borderBottomWidth: 0,
+  },
+  tabIndicator: {
+    backgroundColor: theme.colors.primary,
+    height: 3,
+  },
+  tabLabel: {
+    fontWeight: '600',
+    textTransform: 'none',
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  headerSubtitle: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
@@ -715,6 +941,7 @@ const styles = StyleSheet.create({
   },
   cardContainer: {
     marginBottom: 16,
+    width: width - 32, // Use width variable for responsive layout
   },
   card: {
     backgroundColor: 'white',

@@ -11,6 +11,7 @@ import {
   Dimensions,
   StatusBar,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -134,7 +135,8 @@ const LoginScreen: React.FC = () => {
       />
 
       {/* Content */}
-      <View style={styles.innerContainer}>
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
+        <View style={styles.innerContainer}>
         {/* Success/Error Message */}
         {message && (
           <Animated.View
@@ -272,6 +274,7 @@ const LoginScreen: React.FC = () => {
           </TouchableOpacity>
         </Animated.View>
       </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 };
@@ -290,12 +293,17 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
   },
+  scrollContainer: {
+    flexGrow: 1,
+    minHeight: '100%',
+  },
   innerContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: width * 0.05,
     paddingVertical: height * 0.02,
+    paddingBottom: 40,
   },
   messageBox: {
     flexDirection: 'row',

@@ -8,7 +8,9 @@ import {
   Modal,
   ActivityIndicator,
   Alert,
-  Platform
+  Platform,
+  TextInput,
+  ScrollView
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import theme from '../theme/theme';
@@ -66,18 +68,18 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
 
     try {
       const supplyChainContract = await getSupplyChainContract(contract.runner.provider.getSigner());
-      
+
       // In a real implementation, you would have a method to get batches by cropId
       // For now, we'll simulate this with a mock implementation
       const batchCount = await supplyChainContract.batchCount();
-      
+
       const batchesForCrop: BatchDetails[] = [];
-      
+
       // This is a simplified approach - in a real contract you'd have mapping or filtering
       for (let i = 1; i <= batchCount; i++) {
         try {
           const batchDetails = await getBatchDetails(supplyChainContract, i.toString());
-          
+
           // Only include batches for this crop
           if (batchDetails.cropId === cropId) {
             batchesForCrop.push(batchDetails);
@@ -87,7 +89,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
           // Continue to next batch
         }
       }
-      
+
       setBatches(batchesForCrop);
     } catch (err: any) {
       console.error('Error loading batches:', err);
@@ -109,19 +111,19 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
 
     try {
       const supplyChainContract = await getSupplyChainContract(contract.runner.provider.getSigner());
-      
+
       const data: BatchData = {
         cropId: cropId.toString(),
         quantity: batchData.quantity,
         initialLocation: batchData.initialLocation,
         additionalInfo: batchData.additionalInfo
       };
-      
+
       const result = await createBatch(supplyChainContract, cropId.toString(), data, farmerAddress);
-      
+
       // Reload batches after creation
       await loadBatches();
-      
+
       return {
         batchId: result.batchId,
         batchCode: result.batchCode
@@ -162,25 +164,25 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
 
     try {
       const supplyChainContract = await getSupplyChainContract(contract.runner.provider.getSigner());
-      
+
       const stageData: StageUpdateData = {
         stage: newStage,
         location: newLocation,
         additionalInfo: newInfo
       };
-      
+
       await updateBatchStage(supplyChainContract, selectedBatch.id.toString(), stageData);
-      
+
       // Reload stage history
       const history = await getStageHistory(supplyChainContract, selectedBatch.id.toString());
       setStageHistory(history);
-      
+
       // Reset form
       setNewStage('');
       setNewLocation('');
       setNewInfo('');
       setShowUpdateStage(false);
-      
+
       Alert.alert('Success', 'Batch stage updated successfully');
     } catch (err: any) {
       console.error('Error updating stage:', err);
@@ -204,13 +206,13 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
         <Text style={styles.batchCode}>{item.batchCode}</Text>
         <Text style={styles.batchDate}>{formatTimestamp(item.creationTime)}</Text>
       </View>
-      
+
       <View style={styles.batchDetails}>
         <View style={styles.batchDetail}>
           <Ionicons name="cube-outline" size={16} color={theme.colors.primary} />
           <Text style={styles.batchDetailText}>Batch #{item.id}</Text>
         </View>
-        
+
         <View style={styles.batchDetail}>
           <Ionicons name="scale-outline" size={16} color={theme.colors.primary} />
           <Text style={styles.batchDetailText}>{item.quantity} kg</Text>
@@ -220,7 +222,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
   );
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.contentContainer}>
       <View style={styles.header}>
         <Text style={styles.title}>Batch Management</Text>
         <TouchableOpacity
@@ -303,23 +305,23 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
             <View style={styles.batchInfoCard}>
               <Text style={styles.batchInfoTitle}>{cropName}</Text>
               <Text style={styles.batchInfoCode}>{selectedBatch.batchCode}</Text>
-              
+
               <View style={styles.batchInfoDetails}>
                 <View style={styles.batchInfoRow}>
                   <Text style={styles.batchInfoLabel}>Batch ID:</Text>
                   <Text style={styles.batchInfoValue}>{selectedBatch.id}</Text>
                 </View>
-                
+
                 <View style={styles.batchInfoRow}>
                   <Text style={styles.batchInfoLabel}>Quantity:</Text>
                   <Text style={styles.batchInfoValue}>{selectedBatch.quantity} kg</Text>
                 </View>
-                
+
                 <View style={styles.batchInfoRow}>
                   <Text style={styles.batchInfoLabel}>Created:</Text>
                   <Text style={styles.batchInfoValue}>{formatTimestamp(selectedBatch.creationTime)}</Text>
                 </View>
-                
+
                 {selectedBatch.additionalInfo && (
                   <View style={styles.batchInfoNotes}>
                     <Text style={styles.batchInfoNotesLabel}>Additional Information:</Text>
@@ -337,7 +339,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
                 <Ionicons name="qr-code-outline" size={20} color="white" />
                 <Text style={styles.actionButtonText}>Show QR Code</Text>
               </TouchableOpacity>
-              
+
               <TouchableOpacity
                 style={[styles.actionButton, { backgroundColor: theme.colors.secondary }]}
                 onPress={() => setShowUpdateStage(true)}
@@ -348,7 +350,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
             </View>
 
             <Text style={styles.historyTitle}>Stage History</Text>
-            
+
             {stageHistory.length === 0 ? (
               <View style={styles.emptyHistory}>
                 <Text style={styles.emptyHistoryText}>No stage updates yet</Text>
@@ -364,9 +366,9 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
                       </View>
                       <Text style={styles.historyItemDate}>{formatTimestamp(item.timestamp)}</Text>
                     </View>
-                    
+
                     <Text style={styles.historyItemLocation}>{item.location}</Text>
-                    
+
                     {item.additionalInfo && (
                       <Text style={styles.historyItemInfo}>{item.additionalInfo}</Text>
                     )}
@@ -395,7 +397,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
             >
               <Ionicons name="close" size={24} color={theme.colors.text} />
             </TouchableOpacity>
-            
+
             {selectedBatch && (
               <QRCodeGenerator
                 value={selectedBatch.batchCode}
@@ -425,7 +427,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
               </TouchableOpacity>
               <Text style={styles.stageModalTitle}>Update Batch Stage</Text>
             </View>
-            
+
             <Text style={styles.stageLabel}>Select Stage:</Text>
             <View style={styles.stageButtons}>
               {Object.values(SUPPLY_CHAIN_STAGES).map((stage) => (
@@ -448,7 +450,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
                 </TouchableOpacity>
               ))}
             </View>
-            
+
             <Text style={styles.stageLabel}>Location:</Text>
             <View style={styles.inputContainer}>
               <Ionicons name="location-outline" size={20} color={theme.colors.textSecondary} style={styles.inputIcon} />
@@ -460,7 +462,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
                 placeholderTextColor={theme.colors.textSecondary}
               />
             </View>
-            
+
             <Text style={styles.stageLabel}>Additional Information (optional):</Text>
             <View style={styles.inputContainer}>
               <Ionicons name="information-circle-outline" size={20} color={theme.colors.textSecondary} style={styles.inputIcon} />
@@ -475,14 +477,14 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
                 textAlignVertical="top"
               />
             </View>
-            
+
             {error && (
               <View style={styles.stageErrorContainer}>
                 <Ionicons name="alert-circle" size={20} color={theme.colors.error} />
                 <Text style={styles.stageErrorText}>{error}</Text>
               </View>
             )}
-            
+
             <TouchableOpacity
               style={[styles.updateButton, (!newStage || !newLocation || loading) && styles.updateButtonDisabled]}
               onPress={handleUpdateStage}
@@ -500,7 +502,7 @@ const BatchManagement: React.FC<BatchManagementProps> = ({
           </View>
         </View>
       </Modal>
-    </View>
+    </ScrollView>
   );
 };
 
@@ -508,6 +510,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
+  },
+  contentContainer: {
+    paddingBottom: 40,
   },
   header: {
     flexDirection: 'row',
