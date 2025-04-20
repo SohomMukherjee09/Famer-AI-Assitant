@@ -16,6 +16,10 @@ Analyze soil composition to get detailed information about your soil's health an
 
 ### 🌾 Crop Recommendation
 Get personalized crop suggestions based on your soil parameters, location, and weather conditions.
+![croprec](https://github.com/user-attachments/assets/fd2c9aa6-cfe7-45b3-b015-e3956d1b2f48)
+
+![crop recco](https://github.com/user-attachments/assets/453a0273-7c6f-43ed-8918-79aaff4f1c82)
+
 
 ### 🔍 Plant Detector
 Identify plants and diseases by uploading images. The AI-powered system provides diagnosis and treatment recommendations.
