@@ -2,9 +2,14 @@
 
 A comprehensive mobile and web  application designed to assist farmers with various agricultural tasks, providing intelligent recommendations, market access, and information about government initiatives.
 
-![Farmer Assistant App](./assets/icon.png)
+![Farmer Assistant App]()
+
 
 ## 📱 Features
+![signup](https://github.com/user-attachments/assets/ac769260-3cc1-403e-b4c5-b988279bc308)
+![HomeScreen1](https://github.com/user-attachments/assets/642f3e56-714d-46cf-a4a8-634b8188c618)
+![HomeScreen2](https://github.com/user-attachments/assets/174a334d-0b2b-43df-9ad8-fc53d2fe8a9e)
+
 
 ### 🌱 Soil Test
 Analyze soil composition to get detailed information about your soil's health and nutrient content.
