@@ -13,6 +13,7 @@ A comprehensive mobile and web  application designed to assist farmers with vari
 
 ### 🌱 Soil Test
 Analyze soil composition to get detailed information about your soil's health and nutrient content.
+![Soil test](https://github.com/user-attachments/assets/6b35bbdf-5581-4468-91c4-85d1a4845c65)
 
 ### 🌾 Crop Recommendation
 Get personalized crop suggestions based on your soil parameters, location, and weather conditions.
@@ -23,9 +24,13 @@ Get personalized crop suggestions based on your soil parameters, location, and w
 
 ### 🔍 Plant Detector
 Identify plants and diseases by uploading images. The AI-powered system provides diagnosis and treatment recommendations.
+![plantdetactor](https://github.com/user-attachments/assets/202e15dd-3fcb-4728-917a-1507a17f6bb6)
+![pd2](https://github.com/user-attachments/assets/3b4e729b-8dc9-4775-8c27-90abecde186a)
+![pd3](https://github.com/user-attachments/assets/c640270e-e1f5-4279-b4e9-4a6dd9b0c717)
 
 ### 💬 AI Assistant
 Get farming advice from an intelligent chatbot that can answer questions about farming practices, crop management, and more.
+![chatbot](https://github.com/user-attachments/assets/7ef85551-00ef-4821-871c-ce4669cea2b4)
 
 ### ☁️ Weather Forecast
 Access detailed weather forecasts for your location to plan farming activities effectively.
