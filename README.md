@@ -52,6 +52,9 @@ Stay updated with the latest government schemes and policies for farmers, includ
 ![gi3](https://github.com/user-attachments/assets/53a6a70d-b49b-4a3c-b083-d2a53468e201)
 ![gi4](https://github.com/user-attachments/assets/5e9669a8-4bfe-47e4-9b08-5c1335ce7309)
 
+WorkFlow: 
+![workflow](https://github.com/user-attachments/assets/cf4cb74b-9257-4d94-b6be-fa899e39dda1)
+
 
 ## 🛠️ Technology Stack
 
@@ -71,6 +74,7 @@ Stay updated with the latest government schemes and policies for farmers, includ
 - **Meteostat**: Weather data API
 - **Google Generative AI**: For AI-powered responses and image analysis
 - **GTTS (Google Text-to-Speech)**: For text-to-speech functionality
+
 
 ## 📋 Prerequisites
 
