@@ -29,12 +29,24 @@ Get farming advice from an intelligent chatbot that can answer questions about f
 
 ### ☁️ Weather Forecast
 Access detailed weather forecasts for your location to plan farming activities effectively.
+![weather](https://github.com/user-attachments/assets/243fe038-9ace-4864-9b28-61c3abea3f14)
+![weather2](https://github.com/user-attachments/assets/bb8a7ce0-9fb4-4575-b002-8696d456ac3c)
+
 
 ### 🏪 Marketplace
 A blockchain-based secure trading platform that connects farmers directly with traders, eliminating middlemen for better profits.
+![marketplace1](https://github.com/user-attachments/assets/2ae4b9c5-9598-4822-9717-2a1964ab088e)
+![Marketplace2](https://github.com/user-attachments/assets/689a6fd3-d4d3-42de-8e2c-41b9c310048c)
+
 
 ### 🏛️ Government Initiatives
 Stay updated with the latest government schemes and policies for farmers, including details about deadlines, eligibility, and application processes.
+![G I1](https://github.com/user-attachments/assets/7dbae441-f81b-4f07-afc4-c7a36be4ed2b)
+
+![gi2](https://github.com/user-attachments/assets/26c38f08-92a2-4bb3-a420-881e7921816d)
+![gi3](https://github.com/user-attachments/assets/53a6a70d-b49b-4a3c-b083-d2a53468e201)
+![gi4](https://github.com/user-attachments/assets/5e9669a8-4bfe-47e4-9b08-5c1335ce7309)
+
 
 ## 🛠️ Technology Stack
 
