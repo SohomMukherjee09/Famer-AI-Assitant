@@ -1,7 +1,7 @@
 # Farmer Assistant
 
 A comprehensive mobile and web  application designed to assist farmers with various agricultural tasks, providing intelligent recommendations, market access, and information about government initiatives.
-
+Website Live L;ink : https://farmer-assistant-web-black.vercel.app/
 Backend Live Link : https://backend-farmer-assistant.onrender.com/
 
 
