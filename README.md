@@ -4,6 +4,7 @@ A comprehensive mobile and web  application designed to assist farmers with vari
 
 ## Website Live Link : https://farmer-assistant-web-black.vercel.app/
 ## Backend Live Link : https://backend-farmer-assistant.onrender.com/
+## APP LIVE LINK : exp://exp.host/@himanshukumarsingh/farmer-assistant-app
 
 
 ## 📱 Features
