@@ -1,5 +1,6 @@
 import os
 import logging
+import pickle
 import speech_recognition as sr
 from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, status, Form, Header
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,7 +15,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
 from langdetect import detect
 from langchain.schema.runnable import RunnableSequence
-from googletrans import Translator
+from deep_translator import GoogleTranslator
 import pandas as pd
 import requests
 from datetime import datetime, timedelta
@@ -28,6 +29,10 @@ from firebase_admin import credentials, auth
 import base64
 from gtts import gTTS
 from PIL import Image
+import tensorflow as tf
+import numpy as np
+import json
+import uuid
 
 # Logging setup
 LOG_DIR = "logs"
@@ -95,7 +100,47 @@ genai.configure(api_key=GOOGLE_API_KEY)
 llm = ChatGoogleGenerativeAI(model="gemini-1.5-flash", google_api_key=GOOGLE_API_KEY)
 model = genai.GenerativeModel("gemini-1.5-flash")
 chat_history = []
-translator = Translator()
+translator = GoogleTranslator(source='auto', target='en')
+
+# TensorFlow Model Setup
+model_path = "Models/model.pkl"  # Adjust path as needed
+try:
+    with open(model_path, "rb") as f:
+        tf_model = pickle.load(f)
+    logger.info(f"Pickled TensorFlow model loaded successfully from {model_path}")
+except Exception as e:
+    logger.error(f"Failed to load TensorFlow model: {str(e)}")
+    raise Exception(f"Failed to load TensorFlow model: {str(e)}")
+
+labels = [
+    'Apple___Apple_scab', 'Apple___Black_rot', 'Apple___Cedar_apple_rust', 'Apple___healthy',
+    'Background_without_leaves', 'Blueberry___healthy', 'Cherry___Powdery_mildew', 'Cherry___healthy',
+    'Corn___Cercospora_leaf_spot Gray_leaf_spot', 'Corn___Common_rust', 'Corn___Northern_Leaf_Blight',
+    'Corn___healthy', 'Grape___Black_rot', 'Grape___Esca_(Black_Measles)', 'Grape___Leaf_blight_(Isariopsis_Leaf_Spot)',
+    'Grape___healthy', 'Orange___Haunglongbing_(Citrus_greening)', 'Peach___Bacterial_spot', 'Peach___healthy',
+    'Pepper,_bell___Bacterial_spot', 'Pepper,_bell___healthy', 'Potato___Early_blight', 'Potato___Late_blight',
+    'Potato___healthy', 'Raspberry___healthy', 'Soybean___healthy', 'Squash___Powdery_mildew',
+    'Strawberry___Leaf_scorch', 'Strawberry___healthy', 'Tomato___Bacterial_spot', 'Tomato___Early_blight',
+    'Tomato___Late_blight', 'Tomato___Leaf_Mold', 'Tomato___Septoria_leaf_spot',
+    'Tomato___Spider_mites Two-spotted_spider_mite', 'Tomato___Target_Spot', 'Tomato___Tomato_Yellow_Leaf_Curl_Virus',
+    'Tomato___Tomato_mosaic_virus', 'Tomato___healthy'
+]
+
+# Load plant disease JSON
+try:
+    with open("plant_disease.json", 'r') as file:
+        plant_disease = json.load(file)     
+    logger.info("Plant disease JSON loaded successfully")
+except Exception as e:
+    logger.error(f"Failed to load plant_disease.json: {str(e)}")
+    raise Exception(f"Failed to load plant_disease.json: {str(e)}")
+
+# Ensure upload and temp audio directories exist
+os.makedirs("uploadimages", exist_ok=True)
+os.makedirs("temp_audio", exist_ok=True)
+
+# In-memory history store
+user_history = defaultdict(list)  # {user_id: [history_entries]}
 
 PROMPT_TEMPLATES = {
     'en': ChatPromptTemplate.from_template(
@@ -114,7 +159,7 @@ PROMPT_TEMPLATES = {
 
 def detect_language(text: str) -> str:
     try:
-        lang = translator.detect(text).lang
+        lang = translator.translate(text, target='en').detected_source_language
         if lang in ['hi', 'en', 'bn']:
             return lang
     except:
@@ -331,7 +376,6 @@ OUTPUT FORMAT:
 Note: All recommendations should be practical, scientifically valid, and tailored to the specific location and conditions provided.
 """
         try:
-            model = genai.GenerativeModel("gemini-1.5-flash")
             response = model.generate_content(prompt)
             return {
                 "suggested_crops": response.text.strip(),
@@ -407,8 +451,8 @@ Be detailed and use layman-friendly language so that even a farmer with no techn
         lang_map = {"English": "en", "Hindi": "hi", "Bengali": "bn"}
         lang_code = lang_map.get(language, "en")
         if language != "English":
-            translation = translator.translate(diagnosis_text, dest=lang_code)
-            diagnosis_text = translation.text
+            translator = GoogleTranslator(source='auto', target=lang_code)
+            diagnosis_text = translator.translate(diagnosis_text)
 
         voice_text = diagnosis_text[:100]
         tts = gTTS(text=voice_text, lang=lang_code)
@@ -422,6 +466,173 @@ Be detailed and use layman-friendly language so that even a farmer with no techn
     except Exception as e:
         logger.error(f"Image classification failed: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Image classification failed: {str(e)}")
+
+# New endpoint for image-based plant disease classification
+@app.post("/upload-image")
+async def upload_image(
+    image: UploadFile = File(...),
+    language: str = Form("English"),
+    decoded_token: dict = Depends(verify_token)
+):
+    try:
+        user_id = decoded_token.get("uid", "mock-user-id")
+        logger.info(f"Processing image upload for user_id: {user_id}")
+
+        # Validate image
+        if not image:
+            logger.error("No image provided")
+            raise HTTPException(status_code=400, detail="No image provided")
+
+        # Save image
+        image_data = await image.read()
+        image_filename = f"temp_{uuid.uuid4().hex}_{image.filename}"
+        image_path = os.path.join("uploadimages", image_filename)
+        try:
+            with open(image_path, "wb") as f:
+                f.write(image_data)
+            if not os.path.exists(image_path):
+                raise FileNotFoundError("Image save failed")
+        except Exception as e:
+            logger.error(f"Failed to save image to {image_path}: {str(e)}")
+            raise HTTPException(status_code=500, detail=f"Failed to save image: {str(e)}")
+
+        # TensorFlow prediction
+        def extract_features(image_path):
+            image = tf.keras.utils.load_img(image_path, target_size=(160, 160))
+            feature = tf.keras.utils.img_to_array(image)
+            feature = np.array([feature])
+            return feature
+
+        img = extract_features(image_path)
+        prediction = tf_model.predict(img)
+        predicted_index = prediction.argmax()
+        predicted_label = labels[predicted_index]
+        try:
+            disease_info = plant_disease[predicted_index]
+        except IndexError:
+            disease_info = {"name": predicted_label}
+        logger.info(f"TensorFlow prediction: {predicted_label}")
+
+        # Gemini API diagnosis
+        image = Image.open(image_path)
+        image_bytes = io.BytesIO()
+        image.save(image_bytes, format="PNG")
+        image_bytes.seek(0)
+
+        prompt = """
+You are a plant pathologist AI. The image provided has been classified as '{}' by a TensorFlow model.
+
+DO NOT SHOW THE RESULT OF THE COMPARISONS BETWEEN TENSORFLOW AND YOUR RESPONSE ONLY THE STRUCTURED FORMAT
+Provide the following in a structured format:
+1. Disease Name: Confirm or refine the disease name.
+2. Affected Plant Part: Which part is affected (leaf, stem, fruit, etc.).
+3. Detailed Description: Visual symptoms and explanation.
+4. Cause: What causes this disease (bacteria, fungus, virus, etc.).
+5. Severity Level: Mild, moderate, or severe.
+6. Recommended Treatment: Suggested pesticides or organic treatments.
+7. Preventive Measures: How to prevent it in the future.
+8. Impact on Crop Yield: How this disease affects productivity.
+
+Use layman-friendly language for farmers with no technical background.
+""".format(predicted_label)
+
+        try:
+            response = model.generate_content([
+                {"text": prompt},
+                {"mime_type": "image/png", "data": image_bytes.read()}
+            ])
+            diagnosis_text = response.text
+            match = re.search(r'1\.\s*Disease Name.*', diagnosis_text, re.DOTALL)
+            if not match:
+                logger.warning(f"Structured format not found for {image_path}")
+                diagnosis_text = (
+                    "1. Disease Name: Unknown\n"
+                    "2. Affected Plant Part: Unknown\n"
+                    "3. Detailed Description: Unable to identify disease from image.\n"
+                    "4. Cause: Unknown\n"
+                    "5. Severity Level: Unknown\n"
+                    "6. Recommended Treatment: Consult a local expert.\n"
+                    "7. Preventive Measures: Maintain plant health.\n"
+                    "8. Impact on Crop Yield: Unknown"
+                )
+            else:
+                diagnosis_text = match.group(0)
+        except Exception as e:
+            logger.error(f"Gemini diagnosis failed: {str(e)}")
+            diagnosis_text = f"Error fetching diagnosis: {str(e)}"
+
+        # Language selection and translation
+        lang_map = {"English": "en", "Hindi": "hi", "Bengali": "bn"}
+        lang_code = lang_map.get(language, "en")
+        if language != "English":
+            translator = GoogleTranslator(source='auto', target=lang_code)
+            translated_text = translator.translate(diagnosis_text)
+        else:
+            translated_text = diagnosis_text
+
+        # Generate audio
+        voice_text = translated_text[:100]
+        tts = gTTS(text=voice_text, lang=lang_code)
+        audio_filename = f"diagnosis_{uuid.uuid4().hex}.mp3"
+        audio_path = os.path.join("temp_audio", audio_filename)
+        try:
+            tts.save(audio_path)
+            with open(audio_path, "rb") as f:
+                audio_data = f.read()
+            audio_base64 = base64.b64encode(audio_data).decode("utf-8")
+        except Exception as e:
+            logger.error(f"Audio generation failed: {str(e)}")
+            audio_base64 = None
+
+        # Update history
+        history_entry = {
+            "image_path": image_path,
+            "predicted_label": predicted_label,
+            "diagnosis": translated_text,
+            "language": language,
+            "audio_path": f"/temp_audio/{audio_filename}" if audio_base64 else None
+        }
+        user_history[user_id].insert(0, history_entry)
+        user_history[user_id] = user_history[user_id][:5]  # Limit to 5 entries
+
+        return {
+            "result": True,
+            "image_path": image_path,
+            "prediction": predicted_label,
+            "diagnosis": translated_text,
+            "audio": audio_base64,
+            "history": user_history[user_id]
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Unexpected error in image upload: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Unexpected error: {str(e)}")
+
+# Endpoint to clear history
+@app.post("/clear-history")
+async def clear_history(decoded_token: dict = Depends(verify_token)):
+    user_id = decoded_token.get("uid", "mock-user-id")
+    user_history[user_id] = []
+    logger.info(f"Cleared history for user_id: {user_id}")
+    return {"message": "History cleared"}
+
+# Serve uploaded images
+@app.get("/uploadimages/{filename}")
+async def get_uploaded_image(filename: str):
+    file_path = os.path.join("uploadimages", filename)
+    if not os.path.exists(file_path):
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(file_path)
+
+# Serve audio files
+@app.get("/temp_audio/{filename}")
+async def get_audio(filename: str):
+    file_path = os.path.join("temp_audio", filename)
+    if not os.path.exists(file_path):
+        raise HTTPException(status_code=404, detail="Audio not found")
+    return FileResponse(file_path)
 
 if __name__ == "__main__":
     uvicorn.run("Backend:app", host="0.0.0.0", port=8000, reload=True)
