@@ -2,60 +2,37 @@
 
 A comprehensive mobile and web  application designed to assist farmers with various agricultural tasks, providing intelligent recommendations, market access, and information about government initiatives.
 
-## Website Live Link : https://farmer-assistant-web-black.vercel.app/
-## Backend Live Link : https://backend-farmer-assistant.onrender.com/
-## APP LIVE LINK : exp://exp.host/@himanshukumarsingh/farmer-assistant-app
 
 
-## 📱 Features
-![signup](https://github.com/user-attachments/assets/ac769260-3cc1-403e-b4c5-b988279bc308)
-![HomeScreen1](https://github.com/user-attachments/assets/642f3e56-714d-46cf-a4a8-634b8188c618)
-![HomeScreen2](https://github.com/user-attachments/assets/174a334d-0b2b-43df-9ad8-fc53d2fe8a9e)
+
+
 
 
 ### 🌱 Soil Test
 Analyze soil composition to get detailed information about your soil's health and nutrient content.
-![Soil test](https://github.com/user-attachments/assets/6b35bbdf-5581-4468-91c4-85d1a4845c65)
+
 
 ### 🌾 Crop Recommendation
 Get personalized crop suggestions based on your soil parameters, location, and weather conditions.
-![croprec](https://github.com/user-attachments/assets/fd2c9aa6-cfe7-45b3-b015-e3956d1b2f48)
-
-![crop recco](https://github.com/user-attachments/assets/453a0273-7c6f-43ed-8918-79aaff4f1c82)
-
 
 ### 🔍 Plant Detector
 Identify plants and diseases by uploading images. The AI-powered system provides diagnosis and treatment recommendations.
-![plantdetactor](https://github.com/user-attachments/assets/202e15dd-3fcb-4728-917a-1507a17f6bb6)
-![pd2](https://github.com/user-attachments/assets/3b4e729b-8dc9-4775-8c27-90abecde186a)
-![pd3](https://github.com/user-attachments/assets/c640270e-e1f5-4279-b4e9-4a6dd9b0c717)
+
 
 ### 💬 AI Assistant
 Get farming advice from an intelligent chatbot that can answer questions about farming practices, crop management, and more.
-![chatbot](https://github.com/user-attachments/assets/7ef85551-00ef-4821-871c-ce4669cea2b4)
 
 ### ☁️ Weather Forecast
 Access detailed weather forecasts for your location to plan farming activities effectively.
-![weather](https://github.com/user-attachments/assets/243fe038-9ace-4864-9b28-61c3abea3f14)
-![weather2](https://github.com/user-attachments/assets/bb8a7ce0-9fb4-4575-b002-8696d456ac3c)
 
 
-### 🏪 Marketplace
-A blockchain-based secure trading platform that connects farmers directly with traders, eliminating middlemen for better profits.
-![marketplace1](https://github.com/user-attachments/assets/2ae4b9c5-9598-4822-9717-2a1964ab088e)
-![Marketplace2](https://github.com/user-attachments/assets/689a6fd3-d4d3-42de-8e2c-41b9c310048c)
+
 
 
 ### 🏛️ Government Initiatives
 Stay updated with the latest government schemes and policies for farmers, including details about deadlines, eligibility, and application processes.
-![G I1](https://github.com/user-attachments/assets/7dbae441-f81b-4f07-afc4-c7a36be4ed2b)
 
-![gi2](https://github.com/user-attachments/assets/26c38f08-92a2-4bb3-a420-881e7921816d)
-![gi3](https://github.com/user-attachments/assets/53a6a70d-b49b-4a3c-b083-d2a53468e201)
-![gi4](https://github.com/user-attachments/assets/5e9669a8-4bfe-47e4-9b08-5c1335ce7309)
 
-WorkFlow: 
-![workflow](https://github.com/user-attachments/assets/cf4cb74b-9257-4d94-b6be-fa899e39dda1)
 
 
 ## 🛠️ Technology Stack
@@ -66,7 +43,6 @@ WorkFlow:
 - **TypeScript**: Type-safe JavaScript
 - **React Navigation**: Navigation library for React Native
 - **Firebase**: Authentication and data storage
-- **Ethers.js**: Ethereum blockchain integration
 
 ### Backend
 - **FastAPI**: Modern, fast web framework for building APIs with Python
@@ -85,76 +61,9 @@ WorkFlow:
 - Expo CLI
 - Git
 
-## 🚀 Installation
 
-### Clone the Repository
 
-```bash
-git clone https://github.com/yourusername/farmer-assistant.git
-cd farmer-assistant
-```
 
-### Frontend Setup
-
-```bash
-cd my-app
-npm install
-```
-
-### Backend Setup
-
-```bash
-# Create and activate Python virtual environment (Windows)
-python -m venv venv311
-venv311\Scripts\activate
-
-# Install backend dependencies
-cd Backend
-pip install -r requirements.txt
-```
-
-## ⚙️ Configuration
-
-### Environment Variables
-
-Create a `.env` file in the Backend directory with the following variables:
-
-```
-OPENWEATHER_API_KEY=your_openweather_api_key
-GOOGLE_API_KEY=your_google_api_key
-DEVELOPMENT_MODE=true
-```
-
-### Firebase Configuration
-
-1. Create a Firebase project at [firebase.google.com](https://firebase.google.com)
-2. Add your Firebase configuration to `my-app/src/config/firebase.ts`
-
-## 🏃‍♂️ Running the Application
-
-### Start the Backend Server
-
-```bash
-# From the project root directory
-# Windows
-run_backend.bat
-
-# PowerShell
-.\run_backend.ps1
-
-# Or manually
-cd Backend
-..\venv311\Scripts\python.exe Backend.py
-```
-
-The backend server will start at `http://localhost:8000`
-
-### Start the Frontend Application
-
-```bash
-cd my-app
-npm start
-```
 
 This will start the Expo development server. You can run the app on:
 - Android Emulator
@@ -162,19 +71,7 @@ This will start the Expo development server. You can run the app on:
 - Physical device using the Expo Go app
 - Web browser
 
-## 📱 Mobile App Usage
 
-### Android Emulator
-
-The app is configured to connect to the backend at `http://10.0.2.2:8000` when running on an Android emulator.
-
-### iOS Simulator
-
-The app will connect to the backend at `http://localhost:8000` when running on an iOS simulator.
-
-### Physical Devices
-
-When testing on physical devices, update the API URL in `my-app/src/config/api.ts` to your computer's IP address.
 
 ## 🧪 API Endpoints
 
